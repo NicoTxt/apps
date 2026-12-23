@@ -396,6 +396,32 @@
       color: var(--text-dim);
     }
 
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 14px);
+      background: var(--glass-surface);
+      backdrop-filter: blur(28px) saturate(200%);
+      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--glass-rim), 0 14px 34px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2000;
+      transition: opacity 0.2s ease, transform 0.25s var(--spring);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         transition-duration: 0.01ms !important;
@@ -430,10 +456,12 @@
 
     <section class="apps-list" id="appsList" aria-label="Lista de aplicativos"></section>
 
-    <footer class="footer">
-      Toque no app para abrir aqui, ou em <strong>↗</strong> para abrir no Safari e salvar na Tela de Início separado.
+    <footer class="footer" id="footerHint">
+      Toque no app para abrir aqui, ou no botão à direita para compartilhar o link e abrir no Safari.
     </footer>
   </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     (() => {
@@ -445,9 +473,44 @@
       const searchBox = document.getElementById('searchBox');
       const searchInput = document.getElementById('searchInput');
       const filtersRow = document.getElementById('filtersRow');
+      const footerHint = document.getElementById('footerHint');
+      const toastEl = document.getElementById('toast');
+
+      const isStandalone = window.navigator.standalone === true ||
+        window.matchMedia('(display-mode: standalone)').matches;
 
       let allApps = [];
       let activeCategory = 'Todos';
+      let toastTimer = null;
+
+      if (!isStandalone) {
+        footerHint.innerHTML = 'Toque no app para abrir aqui, ou em <strong>↗</strong> para abrir em nova aba do Safari.';
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+      }
+
+      async function shareOrCopyAppUrl(title, relHref) {
+        const url = new URL(relHref, window.location.href).href;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title, url });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast('Link copiado! Cole no Safari');
+        } catch {
+          window.prompt('Copie o link para abrir no Safari:', url);
+        }
+      }
 
       function normalize(str) {
         return (str || '')
@@ -505,12 +568,13 @@
         }
 
         filtered.forEach((app) => {
+          const appHref = `./${app.slug}/`;
           const card = document.createElement('article');
           card.className = 'app-card';
 
           const mainLink = document.createElement('a');
           mainLink.className = 'app-card-main';
-          mainLink.href = `./${app.slug}/`;
+          mainLink.href = appHref;
           mainLink.addEventListener('click', () => {
             try { sessionStorage.setItem('apps_hub_nav', '1'); } catch {}
           });
@@ -548,22 +612,36 @@
           meta.append(titleRow, desc);
           mainLink.append(img, meta);
 
-          const safariLink = document.createElement('a');
-          safariLink.className = 'app-safari-btn';
-          safariLink.href = `./${app.slug}/`;
-          safariLink.target = '_blank';
-          safariLink.rel = 'noopener noreferrer';
-          safariLink.title = `Abrir ${app.name} no Safari`;
-          safariLink.setAttribute('aria-label', `Abrir ${app.name} em nova aba do Safari`);
-          safariLink.innerHTML = `
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-              <polyline points="15 3 21 3 21 9"/>
-              <line x1="10" y1="14" x2="21" y2="3"/>
-            </svg>
-          `;
+          const actionEl = document.createElement(isStandalone ? 'button' : 'a');
+          actionEl.className = 'app-safari-btn';
+          if (isStandalone) {
+            actionEl.type = 'button';
+            actionEl.title = `Compartilhar / copiar link de ${app.name}`;
+            actionEl.setAttribute('aria-label', `Compartilhar link de ${app.name} para abrir no Safari`);
+            actionEl.innerHTML = `
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                <polyline points="16 6 12 2 8 6"/>
+                <line x1="12" y1="2" x2="12" y2="15"/>
+              </svg>
+            `;
+            actionEl.addEventListener('click', () => shareOrCopyAppUrl(app.name, appHref));
+          } else {
+            actionEl.href = appHref;
+            actionEl.target = '_blank';
+            actionEl.rel = 'noopener noreferrer';
+            actionEl.title = `Abrir ${app.name} em nova aba`;
+            actionEl.setAttribute('aria-label', `Abrir ${app.name} em nova aba do Safari`);
+            actionEl.innerHTML = `
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                <polyline points="15 3 21 3 21 9"/>
+                <line x1="10" y1="14" x2="21" y2="3"/>
+              </svg>
+            `;
+          }
 
-          card.append(mainLink, safariLink);
+          card.append(mainLink, actionEl);
           appsList.appendChild(card);
         });
       }

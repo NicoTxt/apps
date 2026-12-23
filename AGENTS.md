@@ -65,7 +65,7 @@ Siga estas diretrizes oficiais em vez de improvisar ou reinventar componentes:
    - `localStorage` com prefixo único `<slug>_*` e Service Worker (`<slug>/sw.js`) **network-first** para HTML limpando **somente** caches com prefixo `<slug>-`. Sempre incremente a versão do cache (`v2`, `v3`...) ao editar um app existente.
    - **Navegação Hub ↔ App no modo Web App (obrigatório em todo app):** o Hub grava `sessionStorage.setItem('apps_hub_nav', '1')` ao abrir um app dentro da mesma janela. Todo app deve checar `sessionStorage.getItem('apps_hub_nav') === '1'` (ou `document.referrer` vindo de `../`) e, **somente quando aberto pelo Hub**, exibir no cabeçalho:
      1. Um botão flutuante Liquid Glass **`<`** (`href="../"`, usando `history.back()` quando `referrer` for o Hub) para voltar ao Hub sem precisar fechar/reabrir o app.
-     2. Um botão **`↗`** (`href="./" target="_blank" rel="noopener noreferrer"`) para abrir aquele app em nova aba do Safari / Safari View Controller e permitir adicioná-lo à Tela de Início separado.
+     2. Um botão de **Compartilhar / Abrir no Safari**: no navegador normal usa `target="_blank" rel="noopener noreferrer"`, mas no modo Web App instalado (`window.navigator.standalone || matchMedia('(display-mode: standalone)').matches`) **nunca** dependa de `target="_blank"` para URLs do mesmo escopo (o WebKit no iOS bloqueia/ignora) — intercepte o clique para chamar `navigator.share({ title, url })` (Share Sheet nativo do iOS) com fallback para `navigator.clipboard.writeText(url)` + toast.
      Quando o app for aberto direto pelo próprio ícone na Tela de Início, esses botões ficam ocultos (`hidden`).
    - **Nunca** altere outros apps existentes ao criar um novo.
 

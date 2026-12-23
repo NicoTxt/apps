@@ -28,7 +28,7 @@ Crie os seguintes arquivos na pasta `<slug>/` na raiz da branch `main`:
      - `<meta name="theme-color">` sincronizado, `viewport-fit=cover`, `100dvh`, `env(safe-area-inset-*)`, `apple-mobile-web-app-capable`, `black-translucent`, `apple-touch-icon` PNG opaco `180x180`.
      - `user-select: none` na UI (mantendo `user-select: text` nos inputs) e `touch-action: manipulation`.
      - `navigator.wakeLock` quando precisar manter a tela acesa.
-     - **Botões condicionais do Hub no cabeçalho:** quando `sessionStorage.getItem('apps_hub_nav') === '1'` (ou `document.referrer` vindo de `../`), exibir botão **`<`** (`href="../"`) para voltar ao Hub e botão **`↗`** (`href="./" target="_blank" rel="noopener noreferrer"`) para abrir o app no Safari e salvar na Tela de Início separado. Ocultar ambos quando aberto como app independente.
+     - **Botões condicionais do Hub no cabeçalho:** quando `sessionStorage.getItem('apps_hub_nav') === '1'` (ou `document.referrer` vindo de `../`), exibir botão **`<`** (`href="../"`) para voltar ao Hub e botão de **Compartilhar / Abrir no Safari** (no navegador usa `target="_blank" rel="noopener noreferrer"`; no modo Web App `standalone`, chama `navigator.share({ title, url })` com fallback para copiar link + toast, pois o iOS bloqueia `target="_blank"` no mesmo escopo). Ocultar ambos quando aberto como app independente.
      - Estado no `localStorage` com prefixo `<slug>_*` e registro de `./sw.js`.
    - Use `led-scroller/index.html` como referência visual e técnica.
 
