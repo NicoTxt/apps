@@ -1,0 +1,10 @@
+[
+  {
+    "slug": "led-scroller",
+    "name": "LED Scroller",
+    "description": "Painel LED de bolso com emojis em cores reais, velocidade, tamanho e tela cheia 90°.",
+    "category": "Display",
+    "icon": "./led-scroller/icons/apple-touch-icon.png",
+    "accent": "#FF5514"
+  }
+]

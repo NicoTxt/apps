@@ -1,0 +1,25 @@
+{
+  "name": "LED Scroller",
+  "short_name": "LED Scroller",
+  "description": "Painel LED de bolso com suporte a emojis, cores, velocidade, modo paisagem automático e uso offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#0A0B0D",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

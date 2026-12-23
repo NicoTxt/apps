@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>LED Scroller — Painel LED de Bolso</title>
+  <meta name="description" content="Painel LED de bolso gratuito e sem anúncios. Personalize texto, emojis em cores reais, velocidade, tamanho, cores e exiba em tela cheia no celular.">
+  <meta name="theme-color" content="#0A0B0D">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="LED Scroller">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <style>
+    :root {
+      --bg: #0A0B0D;
+      --bg-grad: radial-gradient(120% 60% at 50% 0%, #171A21 0%, #0A0B0D 68%);
+      --surface: #13151A;
+      --surface-raised: #1B1E26;
+      --well: #090A0D;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      --text: #F4F5F7;
+      --text-muted: #8E95A4;
+      --text-dim: #636A78;
+      --accent: #FF5514;
+      --accent-hover: #FF6B33;
+      --accent-text: #FFFFFF;
+      --radius-lg: 18px;
+      --radius-md: 13px;
+      --radius-sm: 10px;
+      --radius-pill: 999px;
+      --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      background-image: var(--bg-grad);
+      background-attachment: fixed;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body.stage-open {
+      overflow: hidden;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      padding:
+        max(14px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 2px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .brand-diode {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(255, 85, 20, 0.75);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      height: 34px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      box-shadow: var(--highlight);
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-raised);
+      color: var(--text);
+    }
+
+    /* Live LED Hardware Preview */
+    .preview-shell {
+      position: sticky;
+      top: max(10px, env(safe-area-inset-top));
+      z-index: 20;
+      background: linear-gradient(180deg, #1E212A 0%, #111318 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 8px;
+      box-shadow:
+        var(--highlight),
+        0 14px 34px rgba(0, 0, 0, 0.55);
+    }
+
+    .preview-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2.35 / 1;
+      border-radius: 11px;
+      overflow: hidden;
+      background: #000000;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.85);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .preview-viewport::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 28%);
+    }
+
+    #previewCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .preview-hint {
+      position: absolute;
+      right: 9px;
+      bottom: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(12, 14, 18, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+    }
+
+    /* Message Input + Play CTA */
+    .composer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--well);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .input-wrap:focus-within {
+      border-color: rgba(255, 85, 20, 0.75);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(255, 85, 20, 0.18);
+    }
+
+    #textInput {
+      flex: 1;
+      min-width: 0;
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 17px; /* >=16px prevents iOS Safari auto-zoom */
+      font-weight: 600;
+      padding: 14px 42px 14px 15px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    #textInput::placeholder {
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 1;
+      transition: opacity 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .clear-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .clear-btn:active {
+      transform: scale(0.9);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .play-cta {
+      appearance: none;
+      border: none;
+      width: 100%;
+      height: 52px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, #FF6428 0%, #E8460C 100%);
+      color: var(--accent-text);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 8px 22px rgba(255, 85, 20, 0.32);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .play-cta:hover {
+      filter: brightness(1.06);
+    }
+
+    .play-cta:active {
+      transform: scale(0.985);
+      filter: brightness(0.96);
+    }
+
+    /* Saved Presets Strip */
+    .presets-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      overflow-x: auto;
+      padding: 2px 1px 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .presets-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .preset-chip {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: var(--highlight);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .preset-chip:active {
+      transform: scale(0.96);
+    }
+
+    .preset-chip.save-chip {
+      background: rgba(255, 85, 20, 0.12);
+      border-color: rgba(255, 85, 20, 0.34);
+      color: #FF8759;
+      font-weight: 600;
+    }
+
+    .preset-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .preset-label {
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .preset-del {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      padding: 2px;
+      margin-right: -4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+
+    .preset-del:hover {
+      color: var(--text);
+    }
+
+    /* Hardware Control Sections */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+      box-shadow: var(--highlight), 0 8px 24px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .control-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .control-value {
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* Tactile Range Slider */
+    input[type="range"].slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 30px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="range"].slider:focus {
+      outline: none;
+    }
+
+    input[type="range"].slider::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: var(--radius-pill);
+      background: var(--well);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+    }
+
+    input[type="range"].slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      margin-top: -9px;
+      border-radius: 50%;
+      background: #F4F5F7;
+      border: 2px solid #0A0B0D;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 #FFFFFF;
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"].slider:active::-webkit-slider-thumb {
+      transform: scale(1.12);
+      background: #FFFFFF;
+    }
+
+    input[type="range"].slider::-moz-range-track {
+      height: 7px;
+      border-radius: var(--radius-pill);
+      background: var(--well);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    input[type="range"].slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #F4F5F7;
+      border: 2px solid #0A0B0D;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Segmented Controls */
+    .segmented {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-md);
+      background: var(--well);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      height: 36px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: #242834;
+      color: var(--text);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Color Swatches */
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      align-items: center;
+    }
+
+    .swatch {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .swatch:active {
+      transform: scale(0.92);
+    }
+
+    .swatch.active {
+      border-color: #FFFFFF;
+      transform: scale(1.08);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16);
+    }
+
+    .swatch-rainbow {
+      background: conic-gradient(#FF2B2B, #FF9500, #FFD400, #1EE868, #00E5FF, #2E7BFF, #FF2A85, #FF2B2B);
+    }
+
+    .swatch-picker {
+      background: var(--well);
+      border: 1.5px dashed rgba(255, 255, 255, 0.32);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      overflow: hidden;
+    }
+
+    .swatch-picker input[type="color"] {
+      position: absolute;
+      inset: -8px;
+      width: 54px;
+      height: 54px;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* Two-column compact toggle grid */
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    .toggle-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--well);
+      color: var(--text-muted);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .toggle-btn .toggle-pill {
+      width: 34px;
+      height: 20px;
+      border-radius: var(--radius-pill);
+      background: #232732;
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.18s ease;
+    }
+
+    .toggle-btn .toggle-pill::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #9DA4B2;
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+
+    .toggle-btn.active {
+      background: #1B1F28;
+      border-color: rgba(255, 85, 20, 0.45);
+      color: var(--text);
+    }
+
+    .toggle-btn.active .toggle-pill {
+      background: var(--accent);
+    }
+
+    .toggle-btn.active .toggle-pill::after {
+      transform: translateX(14px);
+      background: #FFFFFF;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: -2px 0;
+    }
+
+    .density-wrap {
+      transition: opacity 0.18s ease;
+    }
+
+    .density-wrap.disabled {
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    /* Toast feedback */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      background: rgba(24, 27, 34, 0.94);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2000;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Fullscreen LED Stage */
+    .stage-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: #000000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    .stage-overlay.open {
+      display: flex;
+    }
+
+    #stageCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .stage-hud {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) rotate(var(--hud-rot, 0deg));
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(14, 16, 22, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 1010;
+    }
+
+    .stage-hud.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: none;
+      height: 40px;
+      min-width: 40px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s ease, transform 0.1s ease;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.94);
+    }
+
+    .hud-btn.primary {
+      background: var(--accent);
+    }
+
+    .hud-btn.active {
+      background: rgba(255, 85, 20, 0.34);
+      box-shadow: inset 0 0 0 1px rgba(255, 130, 80, 0.65);
+    }
+
+    .hud-sep {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    @media (max-width: 375px) {
+      .app {
+        gap: 12px;
+      }
+      .panel {
+        padding: 13px;
+      }
+      .swatch {
+        width: 31px;
+        height: 31px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="editorApp">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-diode" aria-hidden="true"></span>
+        <h1>LED Scroller</h1>
+      </div>
+      <button type="button" class="icon-btn" id="resetBtn" title="Restaurar padrão">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+        </svg>
+        Reset
+      </button>
+    </header>
+
+    <!-- Live Hardware LED Preview -->
+    <section class="preview-shell" aria-label="Pré-visualização ao vivo do painel LED">
+      <div class="preview-viewport" id="previewTrigger" role="button" tabindex="0" aria-label="Tocar para exibir em tela cheia">
+        <canvas id="previewCanvas"></canvas>
+        <div class="preview-hint">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>
+            <line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>
+          </svg>
+          Tela Cheia
+        </div>
+      </div>
+    </section>
+
+    <!-- Text Input & Primary Launch Button -->
+    <section class="composer" aria-label="Mensagem do painel">
+      <div class="input-wrap">
+        <input
+          type="text"
+          id="textInput"
+          placeholder="Digite sua mensagem ou emojis 🔥🍺❤️"
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="go"
+          maxlength="200"
+          aria-label="Texto do painel LED"
+        >
+        <button type="button" class="clear-btn" id="clearTextBtn" aria-label="Limpar texto">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" class="play-cta" id="playBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <polygon points="6 4 20 12 6 20 6 4"/>
+        </svg>
+        Exibir em Tela Cheia
+      </button>
+
+      <!-- Saved Quick Phrases -->
+      <div class="presets-row" id="presetsRow" aria-label="Mensagens salvas"></div>
+    </section>
+
+    <!-- Speed, Direction & Size -->
+    <section class="panel" aria-label="Movimento e tamanho">
+      <div class="control-group">
+        <div class="control-head">
+          <label class="control-label" for="speedSlider">Velocidade</label>
+          <span class="control-value" id="speedValue">5</span>
+        </div>
+        <input type="range" id="speedSlider" class="slider" min="0" max="10" step="0.5" value="5">
+        <div class="segmented" id="directionControl" role="group" aria-label="Direção da rolagem">
+          <button type="button" class="seg-btn" data-dir="left">← Esquerda</button>
+          <button type="button" class="seg-btn" data-dir="static">Parado</button>
+          <button type="button" class="seg-btn" data-dir="right">Direita →</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="control-group">
+        <div class="control-head">
+          <label class="control-label" for="sizeSlider">Tamanho na Tela</label>
+          <span class="control-value" id="sizeValue">75%</span>
+        </div>
+        <input type="range" id="sizeSlider" class="slider" min="35" max="95" step="1" value="75">
+      </div>
+    </section>
+
+    <!-- Colors -->
+    <section class="panel" aria-label="Cores do painel">
+      <div class="control-group">
+        <div class="control-head">
+          <span class="control-label">Cor do Texto</span>
+          <span class="control-value" id="textColorLabel">Laranja</span>
+        </div>
+        <div class="swatches" id="textSwatches" role="group" aria-label="Paleta de cor do texto"></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="control-group">
+        <div class="control-head">
+          <span class="control-label">Cor do Fundo</span>
+          <span class="control-value" id="bgColorLabel">Preto OLED</span>
+        </div>
+        <div class="swatches" id="bgSwatches" role="group" aria-label="Paleta de cor do fundo"></div>
+      </div>
+    </section>
+
+    <!-- Visual Style & Practical Options -->
+    <section class="panel" aria-label="Estilo e exibição">
+      <div class="control-group">
+        <div class="control-head">
+          <span class="control-label">Estilo do Painel</span>
+        </div>
+        <div class="segmented" id="styleControl" role="group" aria-label="Estilo de renderização">
+          <button type="button" class="seg-btn" data-style="led">Matriz LED</button>
+          <button type="button" class="seg-btn" data-style="smooth">Liso Neon</button>
+        </div>
+      </div>
+
+      <div class="control-group density-wrap" id="densityWrap">
+        <div class="control-head">
+          <span class="control-label">Tamanho dos LEDs</span>
+        </div>
+        <div class="segmented" id="densityControl" role="group" aria-label="Densidade dos LEDs">
+          <button type="button" class="seg-btn" data-density="fine">Fino</button>
+          <button type="button" class="seg-btn" data-density="medium">Médio</button>
+          <button type="button" class="seg-btn" data-density="large">Grande</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-head">
+          <span class="control-label">Fonte</span>
+        </div>
+        <div class="segmented" id="fontControl" role="group" aria-label="Estilo da fonte">
+          <button type="button" class="seg-btn" data-font="bold">Bold</button>
+          <button type="button" class="seg-btn" data-font="condensed">Compacta</button>
+          <button type="button" class="seg-btn" data-font="mono">Digital</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-head">
+          <span class="control-label">Piscar</span>
+        </div>
+        <div class="segmented" id="blinkControl" role="group" aria-label="Efeito piscar">
+          <button type="button" class="seg-btn" data-blink="off">Desligado</button>
+          <button type="button" class="seg-btn" data-blink="slow">Lento</button>
+          <button type="button" class="seg-btn" data-blink="fast">Rápido</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toggle-grid">
+        <button type="button" class="toggle-btn" id="autoLandscapeToggle" aria-pressed="true">
+          <span>Girar 90°</span>
+          <span class="toggle-pill" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="toggle-btn" id="mirrorToggle" aria-pressed="false">
+          <span>Espelhar</span>
+          <span class="toggle-pill" aria-hidden="true"></span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fullscreen Stage Overlay -->
+  <div class="stage-overlay" id="stageOverlay" aria-hidden="true">
+    <canvas id="stageCanvas"></canvas>
+    <div class="stage-hud" id="stageHud" role="toolbar" aria-label="Controles da tela cheia">
+      <button type="button" class="hud-btn primary" id="hudExitBtn" aria-label="Voltar para edição">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+        Sair
+      </button>
+      <button type="button" class="hud-btn" id="hudPauseBtn" aria-label="Pausar ou continuar">
+        Pausar
+      </button>
+      <div class="hud-sep" aria-hidden="true"></div>
+      <button type="button" class="hud-btn" id="hudFlipBtn" title="Inverter 180°" aria-label="Inverter orientação 180 graus">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/>
+          <path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/>
+        </svg>
+      </button>
+      <button type="button" class="hud-btn" id="hudMirrorBtn" title="Espelhar" aria-label="Espelhar texto">
+        ⇄
+      </button>
+      <div class="hud-sep" aria-hidden="true"></div>
+      <button type="button" class="hud-btn" id="hudSlowerBtn" aria-label="Diminuir velocidade">−</button>
+      <button type="button" class="hud-btn" id="hudFasterBtn" aria-label="Aumentar velocidade">+</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'led_scroller_state_v1';
+      const PRESETS_KEY = 'led_scroller_presets_v1';
+
+      const TEXT_COLORS = [
+        { name: 'Branco', value: '#FFFFFF' },
+        { name: 'Vermelho', value: '#FF2A2A' },
+        { name: 'Laranja', value: '#FF6A00' },
+        { name: 'Amarelo', value: '#FFD60A' },
+        { name: 'Verde', value: '#1EE868' },
+        { name: 'Ciano', value: '#00E5FF' },
+        { name: 'Azul', value: '#3380FF' },
+        { name: 'Rosa', value: '#FF2E88' }
+      ];
+
+      const BG_COLORS = [
+        { name: 'Preto OLED', value: '#000000' },
+        { name: 'Grafite', value: '#14171F' },
+        { name: 'Azul Noite', value: '#05132B' },
+        { name: 'Vinho', value: '#260509' },
+        { name: 'Verde Escuro', value: '#042111' },
+        { name: 'Branco', value: '#F4F5F7' }
+      ];
+
+      const DEFAULT_STATE = {
+        text: 'OLÁ MUNDO 🔥✨',
+        speed: 5,
+        direction: 'left',     // 'left' | 'right' | 'static'
+        size: 75,              // 35..95
+        colorMode: 'solid',    // 'solid' | 'rainbow'
+        textColor: '#FF6A00',
+        bgColor: '#000000',
+        style: 'led',          // 'led' | 'smooth'
+        density: 'fine',       // 'fine' | 'medium' | 'large'
+        font: 'bold',          // 'bold' | 'condensed' | 'mono'
+        blink: 'off',          // 'off' | 'slow' | 'fast'
+        autoLandscape: true,
+        mirror: false
+      };
+
+      const DEFAULT_PRESETS = [
+        { text: '2 CERVEJAS 🍺', textColor: '#FFD60A', colorMode: 'solid', bgColor: '#000000', speed: 5 },
+        { text: 'TE AMO ❤️', textColor: '#FF2A2A', colorMode: 'solid', bgColor: '#000000', speed: 4 },
+        { text: 'CHEGUEI! 👋', textColor: '#1EE868', colorMode: 'solid', bgColor: '#000000', speed: 5 }
+      ];
+
+      let state = loadState();
+      let presets = loadPresets();
+      let isStageOpen = false;
+      let isPaused = false;
+      let stageFlip180 = false;
+      let wakeLock = null;
+      let hudHideTimer = null;
+      let toastTimer = null;
+
+      // DOM elements
+      const previewCanvas = document.getElementById('previewCanvas');
+      const stageCanvas = document.getElementById('stageCanvas');
+      const previewTrigger = document.getElementById('previewTrigger');
+      const textInput = document.getElementById('textInput');
+      const clearTextBtn = document.getElementById('clearTextBtn');
+      const playBtn = document.getElementById('playBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const presetsRow = document.getElementById('presetsRow');
+      const speedSlider = document.getElementById('speedSlider');
+      const speedValue = document.getElementById('speedValue');
+      const sizeSlider = document.getElementById('sizeSlider');
+      const sizeValue = document.getElementById('sizeValue');
+      const directionControl = document.getElementById('directionControl');
+      const styleControl = document.getElementById('styleControl');
+      const densityWrap = document.getElementById('densityWrap');
+      const densityControl = document.getElementById('densityControl');
+      const fontControl = document.getElementById('fontControl');
+      const blinkControl = document.getElementById('blinkControl');
+      const textSwatches = document.getElementById('textSwatches');
+      const bgSwatches = document.getElementById('bgSwatches');
+      const textColorLabel = document.getElementById('textColorLabel');
+      const bgColorLabel = document.getElementById('bgColorLabel');
+      const autoLandscapeToggle = document.getElementById('autoLandscapeToggle');
+      const mirrorToggle = document.getElementById('mirrorToggle');
+
+      const stageOverlay = document.getElementById('stageOverlay');
+      const stageHud = document.getElementById('stageHud');
+      const hudExitBtn = document.getElementById('hudExitBtn');
+      const hudPauseBtn = document.getElementById('hudPauseBtn');
+      const hudFlipBtn = document.getElementById('hudFlipBtn');
+      const hudMirrorBtn = document.getElementById('hudMirrorBtn');
+      const hudSlowerBtn = document.getElementById('hudSlowerBtn');
+      const hudFasterBtn = document.getElementById('hudFasterBtn');
+      const toastEl = document.getElementById('toast');
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...DEFAULT_STATE };
+          const parsed = JSON.parse(raw);
+          const merged = { ...DEFAULT_STATE, ...parsed };
+          // Upgrade earlier v1 default density ('medium') to crisp 'fine' once
+          if (!parsed._v2) {
+            merged.density = 'fine';
+            merged._v2 = true;
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch {}
+          }
+          return merged;
+        } catch {
+          return { ...DEFAULT_STATE };
+        }
+      }
+
+      function saveState() {
+        try {
+          state._v2 = true;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      function loadPresets() {
+        try {
+          const raw = localStorage.getItem(PRESETS_KEY);
+          if (!raw) return [...DEFAULT_PRESETS];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [...DEFAULT_PRESETS];
+        } catch {
+          return [...DEFAULT_PRESETS];
+        }
+      }
+
+      function savePresets() {
+        try {
+          localStorage.setItem(PRESETS_KEY, JSON.stringify(presets));
+        } catch {}
+      }
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
+      }
+
+      function hexToRgb(hex) {
+        const clean = (hex || '#ffffff').replace('#', '');
+        const full = clean.length === 3
+          ? clean.split('').map(c => c + c).join('')
+          : clean.padEnd(6, '0').slice(0, 6);
+        const num = parseInt(full, 16);
+        return {
+          r: (num >> 16) & 255,
+          g: (num >> 8) & 255,
+          b: num & 255
+        };
+      }
+
+      function rgbLuminance(r, g, b) {
+        return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      }
+
+      function getFontFamily(fontKey) {
+        if (fontKey === 'condensed') {
+          return '"Arial Narrow", "Helvetica Neue Condensed Bold", "Roboto Condensed", -apple-system, sans-serif';
+        }
+        if (fontKey === 'mono') {
+          return 'ui-monospace, "SF Mono", "Menlo", "Consolas", "Courier New", monospace';
+        }
+        return '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif';
+      }
+
+      function getFontString(fontKey, px) {
+        const weight = fontKey === 'mono' ? '800' : '900';
+        return `${weight} ${px}px ${getFontFamily(fontKey)}, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      }
+
+      // =========================================================================
+      // High-FPS Retina LED & Smooth Neon Renderer
+      // Draws crisp full-resolution typography + native color emojis, then applies
+      // a pre-cached perforated HD LED aperture grille for maximum legibility.
+      // =========================================================================
+      class LedRenderer {
+        constructor(canvas, isPreview) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d', { alpha: false });
+          this.isPreview = isPreview;
+
+          // Cached unlit subtle diode background & perforated LED aperture mask
+          this.bgCache = document.createElement('canvas');
+          this.bgCacheCtx = this.bgCache.getContext('2d', { alpha: false });
+          this.maskCache = document.createElement('canvas');
+          this.maskCacheCtx = this.maskCache.getContext('2d');
+          this.cacheKey = '';
+
+          // Virtual display dimensions (in logical px, post-rotation)
+          this.logicalW = 1;
+          this.logicalH = 1;
+          this.dpr = 1;
+          this.rotationDeg = 0;
+
+          this.scrollPos = 0;
+          this.needsResetScroll = true;
+        }
+
+        resetScroll() {
+          this.needsResetScroll = true;
+        }
+
+        syncSize() {
+          const rect = this.canvas.getBoundingClientRect();
+          const cssW = Math.max(1, Math.round(rect.width));
+          const cssH = Math.max(1, Math.round(rect.height));
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          const pixelW = Math.round(cssW * dpr);
+          const pixelH = Math.round(cssH * dpr);
+
+          if (this.canvas.width !== pixelW || this.canvas.height !== pixelH) {
+            this.canvas.width = pixelW;
+            this.canvas.height = pixelH;
+            this.cacheKey = '';
+          }
+
+          this.dpr = dpr;
+
+          if (!this.isPreview && state.autoLandscape && cssH > cssW) {
+            this.rotationDeg = stageFlip180 ? -90 : 90;
+            this.logicalW = cssH;
+            this.logicalH = cssW;
+          } else if (!this.isPreview && stageFlip180) {
+            this.rotationDeg = 180;
+            this.logicalW = cssW;
+            this.logicalH = cssH;
+          } else {
+            this.rotationDeg = 0;
+            this.logicalW = cssW;
+            this.logicalH = cssH;
+          }
+        }
+
+        ensureLedCaches(cols, rows, pitch, bgRgb, isDarkBg) {
+          const pw = Math.round(this.logicalW * this.dpr);
+          const ph = Math.round(this.logicalH * this.dpr);
+          const key = `${pw}x${ph}:${cols}x${rows}:${state.bgColor}:${state.density}`;
+          if (this.cacheKey === key) return;
+
+          const offsetX = (this.logicalW - cols * pitch) * 0.5;
+          const offsetY = (this.logicalH - rows * pitch) * 0.5;
+
+          // 1. Subtle unlit LED matrix background
+          this.bgCache.width = pw;
+          this.bgCache.height = ph;
+          const bctx = this.bgCacheCtx;
+          bctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          bctx.fillStyle = state.bgColor;
+          bctx.fillRect(0, 0, this.logicalW, this.logicalH);
+
+          bctx.fillStyle = isDarkBg
+            ? 'rgba(255, 255, 255, 0.036)'
+            : 'rgba(0, 0, 0, 0.045)';
+          const rUnlit = Math.max(0.9, pitch * 0.36);
+
+          bctx.beginPath();
+          for (let row = 0; row < rows; row++) {
+            const cy = offsetY + (row + 0.5) * pitch;
+            for (let col = 0; col < cols; col++) {
+              const cx = offsetX + (col + 0.5) * pitch;
+              bctx.moveTo(cx + rUnlit, cy);
+              bctx.arc(cx, cy, rUnlit, 0, Math.PI * 2);
+            }
+          }
+          bctx.fill();
+
+          // 2. Perforated HD LED aperture grille overlay (keeps text 100% crisp & legible!)
+          this.maskCache.width = pw;
+          this.maskCache.height = ph;
+          const mctx = this.maskCacheCtx;
+          mctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          mctx.clearRect(0, 0, this.logicalW, this.logicalH);
+
+          const maskStrength = state.density === 'fine'
+            ? 0.48
+            : (state.density === 'large' ? 0.78 : 0.64);
+          mctx.fillStyle = `rgba(${bgRgb.r}, ${bgRgb.g}, ${bgRgb.b}, ${maskStrength})`;
+          mctx.fillRect(0, 0, this.logicalW, this.logicalH);
+
+          mctx.globalCompositeOperation = 'destination-out';
+          const rHole = Math.max(1.0, pitch * (state.density === 'fine' ? 0.45 : 0.43));
+          mctx.beginPath();
+          for (let row = 0; row < rows; row++) {
+            const cy = offsetY + (row + 0.5) * pitch;
+            for (let col = 0; col < cols; col++) {
+              const cx = offsetX + (col + 0.5) * pitch;
+              mctx.moveTo(cx + rHole, cy);
+              mctx.arc(cx, cy, rHole, 0, Math.PI * 2);
+            }
+          }
+          mctx.fill();
+          mctx.globalCompositeOperation = 'source-over';
+
+          this.cacheKey = key;
+        }
+
+        render(nowSec, dt) {
+          this.syncSize();
+          const W = this.logicalW;
+          const H = this.logicalH;
+          if (W < 4 || H < 4) return;
+
+          const ctx = this.ctx;
+          const rawText = state.text.trim();
+          const displayText = rawText.length > 0 ? state.text : 'DIGITE ALGO ✨';
+
+          const bgRgb = hexToRgb(state.bgColor);
+          const isDarkBg = rgbLuminance(bgRgb.r, bgRgb.g, bgRgb.b) < 0.38;
+
+          // Blink brightness factor
+          let blinkAlpha = 1;
+          if (state.blink === 'slow') {
+            const wave = Math.sin(nowSec * Math.PI * 2.2);
+            blinkAlpha = wave > -0.15 ? 1 : 0.12;
+          } else if (state.blink === 'fast') {
+            const wave = Math.sin(nowSec * Math.PI * 6.4);
+            blinkAlpha = wave > 0 ? 1 : 0.06;
+          }
+
+          // Transform for rotation + optional horizontal mirror
+          ctx.save();
+          ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+          const cssW = this.canvas.width / this.dpr;
+          const cssH = this.canvas.height / this.dpr;
+          ctx.translate(cssW * 0.5, cssH * 0.5);
+          if (this.rotationDeg !== 0) {
+            ctx.rotate((this.rotationDeg * Math.PI) / 180);
+          }
+          if (state.mirror) {
+            ctx.scale(-1, 1);
+          }
+          ctx.translate(-W * 0.5, -H * 0.5);
+
+          // Scale fraction: keeps Portuguese accents & emojis completely unclipped up to 95%
+          const sizeNorm = (state.size - 35) / 60; // 0..1
+          const fontRatio = 0.32 + sizeNorm * 0.50; // 0.32..0.82 of display height
+
+          // High-resolution HD LED pitch
+          let rows;
+          if (state.density === 'fine') rows = this.isPreview ? 44 : 68;
+          else if (state.density === 'large') rows = this.isPreview ? 24 : 36;
+          else rows = this.isPreview ? 34 : 50;
+
+          const pitch = H / rows;
+          const cols = Math.max(12, Math.floor(W / pitch));
+
+          // Measure text in display space
+          const fontPxDisplay = H * fontRatio;
+          ctx.font = getFontString(state.font, fontPxDisplay);
+          const measuredDisplayW = Math.max(1, ctx.measureText(displayText).width);
+
+          // Compute seamless scrolling loop
+          const effectiveSpeed = (state.direction === 'static' || state.speed <= 0 || (!this.isPreview && isPaused))
+            ? 0
+            : state.speed;
+          const pxPerSec = (effectiveSpeed / 5) * (H * 1.42);
+          const gap = Math.max(W * 0.36, fontPxDisplay * 1.15);
+          const cycle = Math.max(W * 0.92, measuredDisplayW + gap);
+
+          if (this.needsResetScroll) {
+            if (state.direction === 'left') {
+              this.scrollPos = W * 0.72;
+            } else if (state.direction === 'right') {
+              this.scrollPos = -measuredDisplayW + W * 0.28;
+            } else {
+              this.scrollPos = (W - measuredDisplayW) * 0.5;
+            }
+            this.needsResetScroll = false;
+          }
+
+          if (state.direction === 'static' || state.speed <= 0) {
+            this.scrollPos = (W - measuredDisplayW) * 0.5;
+          } else if (effectiveSpeed > 0) {
+            if (state.direction === 'left') {
+              this.scrollPos -= pxPerSec * dt;
+              while (this.scrollPos < -measuredDisplayW) {
+                this.scrollPos += cycle;
+              }
+            } else {
+              this.scrollPos += pxPerSec * dt;
+              while (this.scrollPos > W) {
+                this.scrollPos -= cycle;
+              }
+            }
+          }
+
+          // Compute all visible X positions for seamless loop (or centered fit for static)
+          let drawPositions = [];
+          let staticFitScale = 1;
+          if (state.direction === 'static' || state.speed <= 0) {
+            if (measuredDisplayW > W * 0.92) {
+              staticFitScale = (W * 0.92) / measuredDisplayW;
+            }
+            const fittedW = measuredDisplayW * staticFitScale;
+            drawPositions = [(W - fittedW) * 0.5];
+          } else {
+            let p = this.scrollPos;
+            while (p > -measuredDisplayW) p -= cycle;
+            for (let x = p; x < W + cycle; x += cycle) {
+              if (x + measuredDisplayW >= -pitch && x <= W + pitch) {
+                drawPositions.push(x);
+              }
+            }
+          }
+
+          const finalFontPx = fontPxDisplay * staticFitScale;
+
+          if (state.style === 'smooth') {
+            ctx.fillStyle = state.bgColor;
+            ctx.fillRect(0, 0, W, H);
+            this.drawCrispText(ctx, W, H, displayText, finalFontPx, drawPositions, nowSec, blinkAlpha, isDarkBg, 0.16);
+          } else {
+            this.ensureLedCaches(cols, rows, pitch, bgRgb, isDarkBg);
+            ctx.drawImage(this.bgCache, 0, 0, W, H);
+            if (blinkAlpha > 0.08) {
+              this.drawCrispText(ctx, W, H, displayText, finalFontPx, drawPositions, nowSec, blinkAlpha, isDarkBg, 0.12);
+            }
+            ctx.drawImage(this.maskCache, 0, 0, W, H);
+          }
+
+          ctx.restore();
+        }
+
+        drawCrispText(ctx, W, H, text, fontPx, positions, nowSec, blinkAlpha, isDarkBg, glowFactor) {
+          ctx.save();
+          ctx.globalAlpha = blinkAlpha;
+          ctx.font = getFontString(state.font, fontPx);
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+
+          const cy = H * 0.52;
+
+          let fillStyle = state.textColor;
+          if (state.colorMode === 'rainbow') {
+            const shift = (nowSec * 90) % 360;
+            const grad = ctx.createLinearGradient(0, 0, W, 0);
+            for (let i = 0; i <= 6; i++) {
+              grad.addColorStop(i / 6, `hsl(${(shift + i * 60) % 360}, 95%, ${isDarkBg ? 60 : 44}%)`);
+            }
+            fillStyle = grad;
+          }
+
+          ctx.fillStyle = fillStyle;
+          if (isDarkBg) {
+            ctx.shadowColor = state.colorMode === 'rainbow' ? 'rgba(255,255,255,0.42)' : state.textColor;
+            ctx.shadowBlur = Math.max(6, fontPx * glowFactor);
+          }
+
+          for (const x of positions) {
+            ctx.fillText(text, x, cy);
+          }
+          ctx.restore();
+        }
+      }
+
+      const previewRenderer = new LedRenderer(previewCanvas, true);
+      const stageRenderer = new LedRenderer(stageCanvas, false);
+
+      // =========================================================================
+      // UI Construction & Synchronization
+      // =========================================================================
+      function buildSwatches() {
+        // Text Color Swatches
+        textSwatches.innerHTML = '';
+        TEXT_COLORS.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'swatch';
+          btn.style.background = item.value;
+          btn.title = item.name;
+          btn.dataset.color = item.value;
+          btn.setAttribute('aria-label', `Cor do texto: ${item.name}`);
+          btn.addEventListener('click', () => {
+            state.colorMode = 'solid';
+            state.textColor = item.value;
+            ensureContrast('text');
+            syncUI();
+            saveState();
+          });
+          textSwatches.appendChild(btn);
+        });
+
+        // Rainbow Swatch
+        const rb = document.createElement('button');
+        rb.type = 'button';
+        rb.className = 'swatch swatch-rainbow';
+        rb.title = 'Arco-Íris RGB';
+        rb.dataset.rainbow = 'true';
+        rb.setAttribute('aria-label', 'Cor do texto: Arco-Íris RGB');
+        rb.addEventListener('click', () => {
+          state.colorMode = 'rainbow';
+          syncUI();
+          saveState();
+        });
+        textSwatches.appendChild(rb);
+
+        // Custom Text Color Picker
+        const textPickerWrap = document.createElement('label');
+        textPickerWrap.className = 'swatch swatch-picker';
+        textPickerWrap.title = 'Cor personalizada';
+        textPickerWrap.innerHTML = `
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <input type="color" id="customTextColor" aria-label="Escolher cor personalizada para o texto">
+        `;
+        textSwatches.appendChild(textPickerWrap);
+        const customTextInput = textPickerWrap.querySelector('input');
+        customTextInput.addEventListener('input', (e) => {
+          state.colorMode = 'solid';
+          state.textColor = e.target.value.toUpperCase();
+          syncUI();
+          saveState();
+        });
+
+        // Background Swatches
+        bgSwatches.innerHTML = '';
+        BG_COLORS.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'swatch';
+          btn.style.background = item.value;
+          btn.title = item.name;
+          btn.dataset.color = item.value;
+          btn.setAttribute('aria-label', `Cor do fundo: ${item.name}`);
+          btn.addEventListener('click', () => {
+            state.bgColor = item.value;
+            ensureContrast('bg');
+            syncUI();
+            saveState();
+          });
+          bgSwatches.appendChild(btn);
+        });
+
+        // Custom BG Color Picker
+        const bgPickerWrap = document.createElement('label');
+        bgPickerWrap.className = 'swatch swatch-picker';
+        bgPickerWrap.title = 'Cor de fundo personalizada';
+        bgPickerWrap.innerHTML = `
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          <input type="color" id="customBgColor" aria-label="Escolher cor personalizada para o fundo">
+        `;
+        bgSwatches.appendChild(bgPickerWrap);
+        const customBgInput = bgPickerWrap.querySelector('input');
+        customBgInput.addEventListener('input', (e) => {
+          state.bgColor = e.target.value.toUpperCase();
+          syncUI();
+          saveState();
+        });
+      }
+
+      // Prevent accidental invisible white-on-white or black-on-black
+      function ensureContrast(changed) {
+        if (state.colorMode === 'rainbow') return;
+        const t = hexToRgb(state.textColor);
+        const b = hexToRgb(state.bgColor);
+        const dist = Math.abs(t.r - b.r) + Math.abs(t.g - b.g) + Math.abs(t.b - b.b);
+        if (dist < 60) {
+          const bLum = rgbLuminance(b.r, b.g, b.b);
+          if (changed === 'bg') {
+            state.textColor = bLum > 0.5 ? '#111111' : '#FFFFFF';
+          } else {
+            state.bgColor = rgbLuminance(t.r, t.g, t.b) > 0.5 ? '#000000' : '#F4F5F7';
+          }
+        }
+      }
+
+      function renderPresets() {
+        presetsRow.innerHTML = '';
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'button';
+        saveBtn.className = 'preset-chip save-chip';
+        saveBtn.innerHTML = '+ Salvar';
+        saveBtn.title = 'Salvar mensagem atual nos atalhos rápidos';
+        saveBtn.addEventListener('click', () => {
+          const text = state.text.trim();
+          if (!text) {
+            showToast('Digite uma mensagem primeiro');
+            textInput.focus();
+            return;
+          }
+          const existingIdx = presets.findIndex(p => p.text === text);
+          const entry = {
+            text,
+            textColor: state.textColor,
+            colorMode: state.colorMode,
+            bgColor: state.bgColor,
+            speed: state.speed
+          };
+          if (existingIdx >= 0) {
+            presets.splice(existingIdx, 1);
+          }
+          presets.unshift(entry);
+          if (presets.length > 12) presets.pop();
+          savePresets();
+          renderPresets();
+          showToast('Mensagem salva nos atalhos');
+        });
+        presetsRow.appendChild(saveBtn);
+
+        presets.forEach((preset, idx) => {
+          const chip = document.createElement('div');
+          chip.className = 'preset-chip';
+          chip.setAttribute('role', 'button');
+          chip.setAttribute('tabindex', '0');
+
+          const dot = document.createElement('span');
+          dot.className = 'preset-dot';
+          dot.style.background = preset.colorMode === 'rainbow'
+            ? 'conic-gradient(#FF2B2B, #FFD400, #1EE868, #00E5FF, #FF2A85, #FF2B2B)'
+            : (preset.textColor || '#FF6A00');
+
+          const label = document.createElement('span');
+          label.className = 'preset-label';
+          label.textContent = preset.text;
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'preset-del';
+          del.setAttribute('aria-label', `Remover ${preset.text}`);
+          del.innerHTML = `
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          `;
+          del.addEventListener('click', (e) => {
+            e.stopPropagation();
+            presets.splice(idx, 1);
+            savePresets();
+            renderPresets();
+          });
+
+          const applyPreset = () => {
+            state.text = preset.text;
+            if (preset.textColor) state.textColor = preset.textColor;
+            if (preset.colorMode) state.colorMode = preset.colorMode;
+            if (preset.bgColor) state.bgColor = preset.bgColor;
+            if (typeof preset.speed === 'number') state.speed = preset.speed;
+            previewRenderer.resetScroll();
+            syncUI();
+            saveState();
+          };
+
+          chip.addEventListener('click', applyPreset);
+          chip.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              applyPreset();
+            }
+          });
+
+          chip.append(dot, label, del);
+          presetsRow.appendChild(chip);
+        });
+      }
+
+      function syncUI() {
+        if (textInput.value !== state.text) {
+          textInput.value = state.text;
+        }
+        clearTextBtn.classList.toggle('hidden', state.text.length === 0);
+
+        speedSlider.value = String(state.speed);
+        speedValue.textContent = (state.direction === 'static' || state.speed <= 0)
+          ? 'Parado'
+          : `${Number(state.speed).toFixed(state.speed % 1 === 0 ? 0 : 1)}x`;
+
+        sizeSlider.value = String(state.size);
+        sizeValue.textContent = `${state.size}%`;
+
+        // Segmented groups
+        directionControl.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.dir === state.direction);
+        });
+        styleControl.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.style === state.style);
+        });
+        densityControl.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.density === state.density);
+        });
+        densityWrap.classList.toggle('disabled', state.style !== 'led');
+
+        fontControl.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.font === state.font);
+        });
+        blinkControl.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.blink === state.blink);
+        });
+
+        // Text swatches
+        let matchedTextName = null;
+        textSwatches.querySelectorAll('.swatch').forEach((el) => {
+          if (el.dataset.rainbow) {
+            el.classList.toggle('active', state.colorMode === 'rainbow');
+          } else if (el.dataset.color) {
+            const match = state.colorMode === 'solid' && el.dataset.color.toUpperCase() === state.textColor.toUpperCase();
+            el.classList.toggle('active', match);
+            if (match) matchedTextName = el.title;
+          }
+        });
+        const customTextInput = document.getElementById('customTextColor');
+        if (customTextInput) {
+          customTextInput.value = state.textColor;
+          customTextInput.parentElement.classList.toggle('active', state.colorMode === 'solid' && !matchedTextName);
+        }
+        textColorLabel.textContent = state.colorMode === 'rainbow'
+          ? 'Arco-Íris RGB'
+          : (matchedTextName || state.textColor.toUpperCase());
+
+        // BG swatches
+        let matchedBgName = null;
+        bgSwatches.querySelectorAll('.swatch').forEach((el) => {
+          if (el.dataset.color) {
+            const match = el.dataset.color.toUpperCase() === state.bgColor.toUpperCase();
+            el.classList.toggle('active', match);
+            if (match) matchedBgName = el.title;
+          }
+        });
+        const customBgInput = document.getElementById('customBgColor');
+        if (customBgInput) {
+          customBgInput.value = state.bgColor;
+          customBgInput.parentElement.classList.toggle('active', !matchedBgName);
+        }
+        bgColorLabel.textContent = matchedBgName || state.bgColor.toUpperCase();
+
+        // Toggles
+        autoLandscapeToggle.classList.toggle('active', state.autoLandscape);
+        autoLandscapeToggle.setAttribute('aria-pressed', String(state.autoLandscape));
+        mirrorToggle.classList.toggle('active', state.mirror);
+        mirrorToggle.setAttribute('aria-pressed', String(state.mirror));
+
+        // Fullscreen HUD state
+        hudPauseBtn.textContent = isPaused ? 'Continuar' : 'Pausar';
+        hudMirrorBtn.classList.toggle('active', state.mirror);
+        hudFlipBtn.classList.toggle('active', stageFlip180);
+      }
+
+      // =========================================================================
+      // Fullscreen Stage & Screen Wake Lock
+      // =========================================================================
+      async function requestWakeLock() {
+        try {
+          if ('wakeLock' in navigator && !wakeLock) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => { wakeLock = null; });
+          }
+        } catch {}
+      }
+
+      function releaseWakeLock() {
+        try {
+          if (wakeLock) {
+            wakeLock.release();
+            wakeLock = null;
+          }
+        } catch {}
+      }
+
+      function updateHudOrientation() {
+        stageRenderer.syncSize();
+        stageHud.style.setProperty('--hud-rot', `${stageRenderer.rotationDeg}deg`);
+      }
+
+      function showHud(autoHideMs = 2800) {
+        updateHudOrientation();
+        stageHud.classList.add('visible');
+        clearTimeout(hudHideTimer);
+        if (autoHideMs > 0) {
+          hudHideTimer = setTimeout(() => {
+            stageHud.classList.remove('visible');
+          }, autoHideMs);
+        }
+      }
+
+      function openStage() {
+        textInput.blur();
+        isStageOpen = true;
+        isPaused = false;
+        stageOverlay.style.background = state.bgColor;
+        stageOverlay.classList.add('open');
+        stageOverlay.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('stage-open');
+        stageRenderer.resetScroll();
+        syncUI();
+        requestWakeLock();
+
+        // Try native fullscreen on platforms that support it (ignored cleanly on iOS Safari)
+        try {
+          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+        } catch {}
+
+        // Briefly reveal HUD so the user immediately knows how to exit, then vanish cleanly
+        showHud(1800);
+      }
+
+      function closeStage() {
+        isStageOpen = false;
+        isPaused = false;
+        stageOverlay.classList.remove('open');
+        stageOverlay.setAttribute('aria-hidden', 'true');
+        stageHud.classList.remove('visible');
+        document.body.classList.remove('stage-open');
+        clearTimeout(hudHideTimer);
+        releaseWakeLock();
+
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+        } catch {}
+      }
+
+      // =========================================================================
+      // Event Bindings
+      // =========================================================================
+      textInput.addEventListener('input', () => {
+        state.text = textInput.value;
+        syncUI();
+        saveState();
+      });
+
+      textInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          openStage();
+        }
+      });
+
+      clearTextBtn.addEventListener('click', () => {
+        state.text = '';
+        textInput.value = '';
+        textInput.focus();
+        syncUI();
+        saveState();
+      });
+
+      playBtn.addEventListener('click', openStage);
+      previewTrigger.addEventListener('click', openStage);
+      previewTrigger.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openStage();
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        const currentText = state.text;
+        state = { ...DEFAULT_STATE, text: currentText || DEFAULT_STATE.text };
+        stageFlip180 = false;
+        previewRenderer.resetScroll();
+        syncUI();
+        saveState();
+        showToast('Configurações restauradas');
+      });
+
+      speedSlider.addEventListener('input', () => {
+        const val = parseFloat(speedSlider.value);
+        state.speed = val;
+        if (val > 0 && state.direction === 'static') {
+          state.direction = 'left';
+        } else if (val === 0) {
+          state.direction = 'static';
+        }
+        syncUI();
+        saveState();
+      });
+
+      sizeSlider.addEventListener('input', () => {
+        state.size = parseInt(sizeSlider.value, 10);
+        syncUI();
+        saveState();
+      });
+
+      directionControl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        const dir = btn.dataset.dir;
+        state.direction = dir;
+        if (dir !== 'static' && state.speed <= 0) {
+          state.speed = 4;
+        }
+        previewRenderer.resetScroll();
+        syncUI();
+        saveState();
+      });
+
+      styleControl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.style = btn.dataset.style;
+        syncUI();
+        saveState();
+      });
+
+      densityControl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.density = btn.dataset.density;
+        syncUI();
+        saveState();
+      });
+
+      fontControl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.font = btn.dataset.font;
+        syncUI();
+        saveState();
+      });
+
+      blinkControl.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.blink = btn.dataset.blink;
+        syncUI();
+        saveState();
+      });
+
+      autoLandscapeToggle.addEventListener('click', () => {
+        state.autoLandscape = !state.autoLandscape;
+        syncUI();
+        saveState();
+      });
+
+      mirrorToggle.addEventListener('click', () => {
+        state.mirror = !state.mirror;
+        syncUI();
+        saveState();
+      });
+
+      // Stage tap & HUD controls
+      stageOverlay.addEventListener('click', (e) => {
+        if (e.target.closest('.stage-hud')) return;
+        if (stageHud.classList.contains('visible')) {
+          stageHud.classList.remove('visible');
+          clearTimeout(hudHideTimer);
+        } else {
+          showHud(2800);
+        }
+      });
+
+      hudExitBtn.addEventListener('click', closeStage);
+
+      hudPauseBtn.addEventListener('click', () => {
+        isPaused = !isPaused;
+        syncUI();
+        showHud(2400);
+      });
+
+      hudFlipBtn.addEventListener('click', () => {
+        stageFlip180 = !stageFlip180;
+        syncUI();
+        showHud(2400);
+      });
+
+      hudMirrorBtn.addEventListener('click', () => {
+        state.mirror = !state.mirror;
+        syncUI();
+        saveState();
+        showHud(2400);
+      });
+
+      hudSlowerBtn.addEventListener('click', () => {
+        state.speed = Math.max(0, +(state.speed - 1).toFixed(1));
+        if (state.speed === 0) state.direction = 'static';
+        syncUI();
+        saveState();
+        showHud(2400);
+      });
+
+      hudFasterBtn.addEventListener('click', () => {
+        if (state.direction === 'static') state.direction = 'left';
+        state.speed = Math.min(10, +(state.speed + 1).toFixed(1));
+        syncUI();
+        saveState();
+        showHud(2400);
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (!isStageOpen) return;
+        if (e.key === 'Escape') {
+          closeStage();
+        } else if (e.key === ' ') {
+          e.preventDefault();
+          isPaused = !isPaused;
+          syncUI();
+          showHud(1800);
+        }
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && isStageOpen) {
+          requestWakeLock();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (isStageOpen) updateHudOrientation();
+      });
+
+      // =========================================================================
+      // Main Animation Loop
+      // =========================================================================
+      let lastTs = performance.now();
+      function frame(ts) {
+        const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+        lastTs = ts;
+        const nowSec = ts / 1000;
+
+        if (isStageOpen) {
+          stageRenderer.render(nowSec, dt);
+        } else {
+          previewRenderer.render(nowSec, dt);
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      // Register offline Service Worker
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // Init
+      buildSwatches();
+      renderPresets();
+      syncUI();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
