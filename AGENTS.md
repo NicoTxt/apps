@@ -30,22 +30,31 @@ Este repositório é a central pessoal de **web apps utilitários de bolso** do 
         └── icon-512.png          # 512x512 PNG
 ```
 
-## Padrões de Produto e UX
+## Padrões de Produto, Liquid Glass e iOS Nativo
 
 1. **Idioma:** toda a interface, títulos, botões e documentação devem estar em **português do Brasil (pt-BR)**.
 2. **Proativo e criativo, sem inutilidades:** entregue o essencial com excelência e detalhes práticos que resolvem problemas reais no celular (ex.: Wake Lock, salvamento automático, desfazer/resetar, gestos ou atalhos úteis). Nunca adicione menus decorativos, métricas falsas ou configurações que ninguém usa.
-3. **Estética padrão:** tema escuro fosco de alta legibilidade (`#0A0B0D` fundo, `#13151A` superfícies com bordas sutis `rgba(255,255,255,0.085)` e realce interno superior, tipografia de sistema `-apple-system`, sem clichês de roxo neon nem fontes externas lentas). Cada app pode escolher sua própria cor de destaque (`accent`) condizente com a função.
-4. **Ergonomia iOS Safari / PWA (obrigatório em todo app):**
+3. **Linguagem visual — iOS Liquid Glass (Dark-first):**
+   - **Vidro translúcido real:** use superfícies de vidro flutuantes com `backdrop-filter: blur(26px) saturate(185%)` e `-webkit-backdrop-filter: blur(26px) saturate(185%)`, fundo translúcido escuro (`rgba(24, 27, 35, 0.56)` com leve brilho diagonal em `linear-gradient`), borda fina luminosa (`1px solid rgba(255, 255, 255, 0.15)`) e **realce especular superior** (`inset 0 1px 0 rgba(255, 255, 255, 0.24)` + `inset 0 -1px 0 rgba(255, 255, 255, 0.05)`).
+   - **Luz ambiente sutil por trás do vidro:** coloque um brilho ambiente suave atrás das camadas de vidro (que pode reagir dinamicamente à cor ou estado ativo do app) para o vidro refratar profundidade real — nunca fundo cinza chapado sem contraste.
+   - **Geometria concêntrica e pílulas:** respeite raios concêntricos (`radiusExterno = radiusInterno + padding`, ex.: card `24px`, padding `8px`, visor interno `16px`) e use cápsulas/pílulas (`999px`) em barras flutuantes, controles segmentados e botões principais.
+   - **Micro-interações táteis elásticas:** resposta imediata ao toque (`transform: scale(0.965)` com transição spring `cubic-bezier(0.22, 1, 0.36, 1)` e leve aumento de brilho especular no `:active`).
+   - **Tipografia nativa:** use `-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif` com `font-variant-numeric: tabular-nums` em números/contadores — zero fontes externas lentas.
+4. **Recursos nativos do Safari / iOS Web App (obrigatório em todo app):**
+   - `<meta name="color-scheme" content="dark">` e `color-scheme: dark;` no CSS (teclado, color picker, menus nativos e overscroll escuros automaticamente no Safari).
+   - `<meta name="theme-color" content="#07080B">` atualizado dinamicamente via JS quando o app entrar em tela cheia ou mudar a cor de fundo principal (para tintar a barra de status/Safari perfeitamente).
    - `<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">`
    - `<meta name="apple-mobile-web-app-capable" content="yes">`
    - `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`
    - `<meta name="apple-mobile-web-app-title" content="<Nome Curto>">`
    - `<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">` (sempre PNG **opaco**, nunca SVG nem transparente).
-   - Respeitar `env(safe-area-inset-top/bottom/left/right)` (Dynamic Island / barra Home).
+   - Respeitar `env(safe-area-inset-top/bottom/left/right)` e `100dvh` (Dynamic Island, barra Home e barras dinâmicas do Safari).
+   - **Feedback tátil nativo no iOS (Taptic Engine):** no Safari iOS 17.4+, um `<input type="checkbox" switch>` acionado via clique no `<label>` durante um gesto do usuário dispara vibração tátil real do iPhone. Inclua um helper leve `triggerHaptic()` (ativado apenas em iOS) para ações principais (ex.: abrir tela cheia, salvar, resetar, pausar).
    - Inputs de texto com `font-size >= 16px` (ideal `17px`) para evitar o auto-zoom do Safari no iOS.
    - `user-select: none; -webkit-user-select: none;` na UI (mantendo `user-select: text` em `<input>`/`<textarea>`) e `touch-action: manipulation`.
+   - Use **Screen Wake Lock** (`navigator.wakeLock`) sempre que o app precisar manter a tela acesa (painéis, timers, marcadores de jogo, teleprompter).
    - Persistir estado no `localStorage` com prefixo único do app (`<slug>_state_v1`) para nunca colidir com outros apps do mesmo domínio `nicotxt.github.io`.
-   - Service Worker (`<slug>/sw.js`) com `CACHE_NAME = '<slug>-v1'`, estratégia **network-first** para HTML (para atualizações aparecerem na hora quando online) e fallback para cache offline. Ao limpar caches antigos no `activate`, filtre **apenas** chaves com prefixo `<slug>-` para não apagar o cache de outros apps!
+   - Service Worker (`<slug>/sw.js`) com `CACHE_NAME = '<slug>-v1'`, estratégia **network-first** para HTML (para atualizações aparecerem na hora quando online) e fallback para cache offline. Ao limpar caches antigos no `activate`, filtre **apenas** chaves com prefixo `<slug>-` para não apagar o cache de outros apps. Sempre incremente a versão (`v2`, `v3`...) ao atualizar um app existente!
    - **Nunca** altere outros apps existentes ao criar um novo.
 
 ## Checklist ao Criar um Novo App

@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>LED Scroller — Painel LED de Bolso</title>
   <meta name="description" content="Painel LED de bolso gratuito e sem anúncios. Personalize texto, emojis em cores reais, velocidade, tamanho, cores e exiba em tela cheia no celular.">
-  <meta name="theme-color" content="#0A0B0D">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" id="themeColorMeta" content="#07080B">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,24 +16,26 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <style>
     :root {
-      --bg: #0A0B0D;
-      --bg-grad: radial-gradient(120% 60% at 50% 0%, #171A21 0%, #0A0B0D 68%);
-      --surface: #13151A;
-      --surface-raised: #1B1E26;
-      --well: #090A0D;
-      --border: rgba(255, 255, 255, 0.085);
-      --border-strong: rgba(255, 255, 255, 0.16);
-      --highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-      --text: #F4F5F7;
-      --text-muted: #8E95A4;
-      --text-dim: #636A78;
+      color-scheme: dark;
+      --bg: #07080B;
+      --led-ambient: #FF6A00;
+      --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.025) 48%, rgba(255, 255, 255, 0.06) 100%), rgba(22, 24, 32, 0.54);
+      --glass-strong: linear-gradient(155deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.035) 50%, rgba(255, 255, 255, 0.08) 100%), rgba(24, 27, 36, 0.64);
+      --glass-well: rgba(6, 7, 10, 0.52);
+      --glass-border: rgba(255, 255, 255, 0.145);
+      --glass-border-strong: rgba(255, 255, 255, 0.22);
+      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 1px 0 0 rgba(255, 255, 255, 0.07);
+      --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.48);
+      --text: #F6F7FA;
+      --text-muted: rgba(235, 238, 248, 0.68);
+      --text-dim: rgba(235, 238, 248, 0.42);
       --accent: #FF5514;
-      --accent-hover: #FF6B33;
       --accent-text: #FFFFFF;
-      --radius-lg: 18px;
-      --radius-md: 13px;
-      --radius-sm: 10px;
+      --radius-deck: 26px;
+      --radius-lg: 24px;
+      --radius-md: 17px;
       --radius-pill: 999px;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
       --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
@@ -44,7 +47,7 @@
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100%;
+      min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
       font-family: var(--font-ui);
@@ -54,11 +57,10 @@
     }
 
     body {
-      background-image: var(--bg-grad);
-      background-attachment: fixed;
       touch-action: manipulation;
       user-select: none;
       -webkit-user-select: none;
+      overflow-x: hidden;
     }
 
     body.stage-open {
@@ -66,17 +68,76 @@
       position: fixed;
       inset: 0;
       width: 100%;
-      height: 100%;
+      height: 100dvh;
+    }
+
+    /* Dynamic Ambient Light behind Liquid Glass layers */
+    .ambient-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(78px);
+      will-change: background, opacity;
+      transition: background 0.55s ease, opacity 0.55s ease;
+    }
+
+    .ambient-orb.primary {
+      width: 340px;
+      height: 240px;
+      top: -60px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--led-ambient);
+      opacity: 0.24;
+    }
+
+    .ambient-orb.secondary {
+      width: 280px;
+      height: 280px;
+      bottom: 8%;
+      right: -90px;
+      background: var(--led-ambient);
+      opacity: 0.11;
+    }
+
+    .ambient-orb.cool {
+      width: 260px;
+      height: 260px;
+      top: 44%;
+      left: -110px;
+      background: #2C5BFF;
+      opacity: 0.08;
+    }
+
+    /* Hidden native iOS Safari Taptic switch helper */
+    .ios-haptic-host {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
     }
 
     .app {
+      position: relative;
+      z-index: 1;
       width: 100%;
       max-width: 520px;
       margin: 0 auto;
       padding:
         max(14px, env(safe-area-inset-top))
         max(14px, env(safe-area-inset-right))
-        max(28px, env(safe-area-inset-bottom))
+        max(30px, env(safe-area-inset-bottom))
         max(14px, env(safe-area-inset-left));
       display: flex;
       flex-direction: column;
@@ -88,7 +149,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 2px 2px 0;
+      padding: 2px 4px 0;
     }
 
     .brand {
@@ -101,9 +162,10 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 8px rgba(255, 85, 20, 0.75);
+      background: var(--led-ambient);
+      box-shadow: 0 0 10px var(--led-ambient);
       flex-shrink: 0;
+      transition: background 0.35s ease, box-shadow 0.35s ease;
     }
 
     .brand h1 {
@@ -115,14 +177,16 @@
       color: var(--text);
     }
 
-    .icon-btn {
+    .glass-pill-btn {
       appearance: none;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
       color: var(--text-muted);
       height: 34px;
-      padding: 0 11px;
-      border-radius: var(--radius-sm);
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
       font-family: inherit;
       font-size: 12px;
       font-weight: 600;
@@ -130,41 +194,45 @@
       align-items: center;
       gap: 5px;
       cursor: pointer;
-      box-shadow: var(--highlight);
-      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+      box-shadow: var(--glass-rim), 0 6px 18px rgba(0, 0, 0, 0.32);
+      transition: transform 0.22s var(--spring), color 0.15s ease, border-color 0.15s ease;
     }
 
-    .icon-btn:active {
-      transform: scale(0.96);
-    }
-
-    .icon-btn:hover {
-      background: var(--surface-raised);
+    .glass-pill-btn:active {
+      transform: scale(0.94);
+      border-color: var(--glass-border-strong);
       color: var(--text);
     }
 
-    /* Live LED Hardware Preview */
+    .glass-pill-btn:hover {
+      color: var(--text);
+    }
+
+    /* Sticky Liquid Glass LED Preview Deck (concentric 26px outer / 9px pad / 17px inner) */
     .preview-shell {
       position: sticky;
       top: max(10px, env(safe-area-inset-top));
-      z-index: 20;
-      background: linear-gradient(180deg, #1E212A 0%, #111318 100%);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-lg);
-      padding: 8px;
+      z-index: 25;
+      background: var(--glass-strong);
+      backdrop-filter: blur(30px) saturate(195%);
+      -webkit-backdrop-filter: blur(30px) saturate(195%);
+      border: 1px solid var(--glass-border-strong);
+      border-radius: var(--radius-deck);
+      padding: 9px;
       box-shadow:
-        var(--highlight),
-        0 14px 34px rgba(0, 0, 0, 0.55);
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+        0 18px 42px rgba(0, 0, 0, 0.58);
     }
 
     .preview-viewport {
       position: relative;
       width: 100%;
       aspect-ratio: 2.35 / 1;
-      border-radius: 11px;
+      border-radius: var(--radius-md);
       overflow: hidden;
       background: #000000;
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.85);
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.9);
       cursor: pointer;
       user-select: none;
     }
@@ -175,8 +243,8 @@
       inset: 0;
       pointer-events: none;
       border-radius: inherit;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0) 28%);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      background: linear-gradient(175deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 32%);
     }
 
     #previewCanvas {
@@ -188,44 +256,47 @@
     .preview-hint {
       position: absolute;
       right: 9px;
-      bottom: 8px;
+      bottom: 9px;
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 5px 9px;
+      padding: 6px 11px;
       border-radius: var(--radius-pill);
-      background: rgba(12, 14, 18, 0.72);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: rgba(255, 255, 255, 0.88);
+      background: rgba(20, 22, 28, 0.58);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.45);
+      color: rgba(255, 255, 255, 0.94);
       font-size: 11px;
       font-weight: 600;
       letter-spacing: 0.02em;
       pointer-events: none;
     }
 
-    /* Message Input + Play CTA */
+    /* Message Input & Glossy Liquid Glass Primary CTA */
     .composer {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 11px;
     }
 
     .input-wrap {
       position: relative;
       display: flex;
       align-items: center;
-      background: var(--well);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
-      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid var(--glass-border-strong);
+      border-radius: 18px;
+      box-shadow: var(--glass-rim), 0 8px 24px rgba(0, 0, 0, 0.36);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .input-wrap:focus-within {
-      border-color: rgba(255, 85, 20, 0.75);
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 0 0 3px rgba(255, 85, 20, 0.18);
+      border-color: rgba(255, 118, 64, 0.72);
+      box-shadow: var(--glass-rim), 0 0 0 3px rgba(255, 85, 20, 0.22), 0 10px 26px rgba(0, 0, 0, 0.42);
     }
 
     #textInput {
@@ -238,7 +309,7 @@
       font-family: inherit;
       font-size: 17px; /* >=16px prevents iOS Safari auto-zoom */
       font-weight: 600;
-      padding: 14px 42px 14px 15px;
+      padding: 14px 44px 14px 16px;
       outline: none;
       user-select: text;
       -webkit-user-select: text;
@@ -251,19 +322,19 @@
 
     .clear-btn {
       position: absolute;
-      right: 8px;
+      right: 10px;
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      border: none;
-      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.12);
       color: var(--text-muted);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       opacity: 1;
-      transition: opacity 0.15s ease, background 0.15s ease, transform 0.1s ease;
+      transition: opacity 0.15s ease, background 0.15s ease, transform 0.2s var(--spring);
     }
 
     .clear-btn.hidden {
@@ -272,17 +343,19 @@
     }
 
     .clear-btn:active {
-      transform: scale(0.9);
-      background: rgba(255, 255, 255, 0.18);
+      transform: scale(0.88);
+      background: rgba(255, 255, 255, 0.22);
     }
 
     .play-cta {
       appearance: none;
-      border: none;
+      border: 1px solid rgba(255, 175, 138, 0.42);
       width: 100%;
-      height: 52px;
-      border-radius: var(--radius-md);
-      background: linear-gradient(180deg, #FF6428 0%, #E8460C 100%);
+      height: 54px;
+      border-radius: var(--radius-pill);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 48%),
+        linear-gradient(180deg, #FF672B 0%, #E34109 100%);
       color: var(--accent-text);
       font-family: inherit;
       font-size: 15px;
@@ -295,9 +368,10 @@
       gap: 9px;
       cursor: pointer;
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.28),
-        0 8px 22px rgba(255, 85, 20, 0.32);
-      transition: transform 0.1s ease, filter 0.15s ease;
+        inset 0 1px 0 rgba(255, 255, 255, 0.48),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+        0 10px 28px rgba(255, 85, 20, 0.36);
+      transition: transform 0.22s var(--spring), filter 0.15s ease;
     }
 
     .play-cta:hover {
@@ -305,15 +379,15 @@
     }
 
     .play-cta:active {
-      transform: scale(0.985);
+      transform: scale(0.97);
       filter: brightness(0.96);
     }
 
-    /* Saved Presets Strip */
+    /* Saved Presets Strip (Liquid Glass Pills) */
     .presets-row {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       overflow-x: auto;
       padding: 2px 1px 4px;
       scrollbar-width: none;
@@ -329,28 +403,30 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 34px;
-      padding: 0 11px;
+      height: 36px;
+      padding: 0 13px;
       border-radius: var(--radius-pill);
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--glass-border);
       color: var(--text);
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
-      box-shadow: var(--highlight);
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+      box-shadow: var(--glass-rim), 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.22s var(--spring), border-color 0.15s ease;
     }
 
     .preset-chip:active {
-      transform: scale(0.96);
+      transform: scale(0.95);
     }
 
     .preset-chip.save-chip {
-      background: rgba(255, 85, 20, 0.12);
-      border-color: rgba(255, 85, 20, 0.34);
-      color: #FF8759;
+      background: linear-gradient(155deg, rgba(255, 118, 64, 0.26) 0%, rgba(255, 85, 20, 0.12) 100%);
+      border-color: rgba(255, 125, 75, 0.42);
+      color: #FFA07A;
       font-weight: 600;
     }
 
@@ -359,6 +435,7 @@
       height: 8px;
       border-radius: 50%;
       flex-shrink: 0;
+      box-shadow: 0 0 6px currentColor;
     }
 
     .preset-label {
@@ -386,13 +463,15 @@
       color: var(--text);
     }
 
-    /* Hardware Control Sections */
+    /* Liquid Glass Control Panels */
     .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border: 1px solid var(--glass-border);
       border-radius: var(--radius-lg);
-      padding: 15px;
-      box-shadow: var(--highlight), 0 8px 24px rgba(0, 0, 0, 0.28);
+      padding: 16px;
+      box-shadow: var(--glass-rim), var(--glass-shadow);
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -401,7 +480,7 @@
     .control-group {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 10px;
     }
 
     .control-head {
@@ -426,7 +505,7 @@
       color: var(--text);
     }
 
-    /* Tactile Range Slider */
+    /* iOS-inspired Tactile Slider */
     input[type="range"].slider {
       -webkit-appearance: none;
       appearance: none;
@@ -442,65 +521,64 @@
     }
 
     input[type="range"].slider::-webkit-slider-runnable-track {
-      height: 7px;
+      height: 8px;
       border-radius: var(--radius-pill);
-      background: var(--well);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+      background: var(--glass-well);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.72);
     }
 
     input[type="range"].slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 24px;
-      height: 24px;
-      margin-top: -9px;
+      width: 26px;
+      height: 26px;
+      margin-top: -10px;
       border-radius: 50%;
-      background: #F4F5F7;
-      border: 2px solid #0A0B0D;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 #FFFFFF;
-      transition: transform 0.1s ease;
+      background: linear-gradient(180deg, #FFFFFF 0%, #E7EAF0 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(0, 0, 0, 0.25);
+      transition: transform 0.2s var(--spring);
     }
 
     input[type="range"].slider:active::-webkit-slider-thumb {
-      transform: scale(1.12);
-      background: #FFFFFF;
+      transform: scale(1.14);
     }
 
     input[type="range"].slider::-moz-range-track {
-      height: 7px;
+      height: 8px;
       border-radius: var(--radius-pill);
-      background: var(--well);
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: var(--glass-well);
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     input[type="range"].slider::-moz-range-thumb {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
-      background: #F4F5F7;
-      border: 2px solid #0A0B0D;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      background: #FFFFFF;
+      border: none;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52);
     }
 
-    /* Segmented Controls */
+    /* Liquid Glass Pill Segmented Controls */
     .segmented {
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: 1fr;
       gap: 4px;
       padding: 4px;
-      border-radius: var(--radius-md);
-      background: var(--well);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+      border-radius: var(--radius-pill);
+      background: var(--glass-well);
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
     }
 
     .seg-btn {
       appearance: none;
-      border: none;
+      border: 1px solid transparent;
       height: 36px;
-      border-radius: 9px;
+      border-radius: var(--radius-pill);
       background: transparent;
       color: var(--text-muted);
       font-family: inherit;
@@ -511,13 +589,18 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.2s var(--spring);
+    }
+
+    .seg-btn:active {
+      transform: scale(0.95);
     }
 
     .seg-btn.active {
-      background: #242834;
-      color: var(--text);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 6px rgba(0, 0, 0, 0.4);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 100%);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 3px 10px rgba(0, 0, 0, 0.42);
     }
 
     /* Color Swatches */
@@ -533,21 +616,22 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.18);
       padding: 0;
       cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.32);
+      transition: transform 0.22s var(--spring), border-color 0.15s ease, box-shadow 0.15s ease;
       flex-shrink: 0;
     }
 
     .swatch:active {
-      transform: scale(0.92);
+      transform: scale(0.9);
     }
 
     .swatch.active {
       border-color: #FFFFFF;
-      transform: scale(1.08);
-      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16);
+      transform: scale(1.1);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.24), 0 4px 14px rgba(0, 0, 0, 0.45);
     }
 
     .swatch-rainbow {
@@ -555,8 +639,8 @@
     }
 
     .swatch-picker {
-      background: var(--well);
-      border: 1.5px dashed rgba(255, 255, 255, 0.32);
+      background: var(--glass-well);
+      border: 1.5px dashed rgba(255, 255, 255, 0.36);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -573,20 +657,20 @@
       cursor: pointer;
     }
 
-    /* Two-column compact toggle grid */
+    /* Frosted Toggle Capsules */
     .toggle-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 9px;
+      gap: 10px;
     }
 
     .toggle-btn {
       appearance: none;
-      border: 1px solid var(--border);
-      background: var(--well);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: var(--glass-well);
       color: var(--text-muted);
-      border-radius: var(--radius-md);
-      padding: 11px 12px;
+      border-radius: var(--radius-pill);
+      padding: 10px 12px 10px 15px;
       font-family: inherit;
       font-size: 13px;
       font-weight: 600;
@@ -595,17 +679,21 @@
       justify-content: space-between;
       gap: 8px;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.2s var(--spring);
+    }
+
+    .toggle-btn:active {
+      transform: scale(0.96);
     }
 
     .toggle-btn .toggle-pill {
-      width: 34px;
-      height: 20px;
+      width: 38px;
+      height: 22px;
       border-radius: var(--radius-pill);
-      background: #232732;
+      background: rgba(255, 255, 255, 0.14);
       position: relative;
       flex-shrink: 0;
-      transition: background 0.18s ease;
+      transition: background 0.2s ease;
     }
 
     .toggle-btn .toggle-pill::after {
@@ -613,31 +701,33 @@
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 16px;
-      height: 16px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      background: #9DA4B2;
-      transition: transform 0.18s ease, background 0.18s ease;
+      background: #E8EBF2;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+      transition: transform 0.22s var(--spring), background 0.18s ease;
     }
 
     .toggle-btn.active {
-      background: #1B1F28;
-      border-color: rgba(255, 85, 20, 0.45);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.06) 100%);
+      border-color: rgba(255, 255, 255, 0.22);
       color: var(--text);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
 
     .toggle-btn.active .toggle-pill {
-      background: var(--accent);
+      background: #30D158; /* Authentic iOS active switch green */
     }
 
     .toggle-btn.active .toggle-pill::after {
-      transform: translateX(14px);
+      transform: translateX(16px);
       background: #FFFFFF;
     }
 
     .divider {
       height: 1px;
-      background: var(--border);
+      background: rgba(255, 255, 255, 0.09);
       margin: -2px 0;
     }
 
@@ -646,28 +736,30 @@
     }
 
     .density-wrap.disabled {
-      opacity: 0.38;
+      opacity: 0.35;
       pointer-events: none;
     }
 
-    /* Toast feedback */
+    /* Liquid Glass Toast */
     .toast {
       position: fixed;
       left: 50%;
       bottom: max(22px, env(safe-area-inset-bottom));
       transform: translate(-50%, 16px);
-      background: rgba(24, 27, 34, 0.94);
-      border: 1px solid var(--border-strong);
+      background: var(--glass-strong);
+      backdrop-filter: blur(28px) saturate(200%);
+      -webkit-backdrop-filter: blur(28px) saturate(200%);
+      border: 1px solid var(--glass-border-strong);
       color: var(--text);
-      padding: 10px 16px;
+      padding: 10px 18px;
       border-radius: var(--radius-pill);
       font-size: 13px;
       font-weight: 600;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      box-shadow: var(--glass-rim), 0 14px 34px rgba(0, 0, 0, 0.55);
       opacity: 0;
       pointer-events: none;
       z-index: 2000;
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transition: opacity 0.2s ease, transform 0.25s var(--spring);
     }
 
     .toast.show {
@@ -700,40 +792,47 @@
       height: 100%;
     }
 
+    /* Floating iOS 26 Liquid Glass HUD Capsule */
     .stage-hud {
       position: fixed;
       left: 50%;
       top: 50%;
-      transform: translate(-50%, -50%) rotate(var(--hud-rot, 0deg));
+      transform: translate(-50%, -50%) rotate(var(--hud-rot, 0deg)) scale(0.96);
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 10px;
+      gap: 7px;
+      padding: 7px 9px;
       border-radius: var(--radius-pill);
-      background: rgba(14, 16, 22, 0.82);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+      background:
+        linear-gradient(160deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.11) 100%),
+        rgba(20, 22, 30, 0.62);
+      backdrop-filter: blur(34px) saturate(210%);
+      -webkit-backdrop-filter: blur(34px) saturate(210%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+        0 18px 48px rgba(0, 0, 0, 0.68);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease;
+      transition: opacity 0.22s ease, transform 0.28s var(--spring);
       z-index: 1010;
     }
 
     .stage-hud.visible {
       opacity: 1;
+      transform: translate(-50%, -50%) rotate(var(--hud-rot, 0deg)) scale(1);
       pointer-events: auto;
     }
 
     .hud-btn {
       appearance: none;
-      border: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       height: 40px;
       min-width: 40px;
       padding: 0 13px;
       border-radius: var(--radius-pill);
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.12);
       color: #FFFFFF;
       font-family: inherit;
       font-size: 13px;
@@ -744,26 +843,30 @@
       gap: 6px;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.14s ease, transform 0.1s ease;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: background 0.14s ease, transform 0.2s var(--spring);
     }
 
     .hud-btn:active {
-      transform: scale(0.94);
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.22);
     }
 
     .hud-btn.primary {
-      background: var(--accent);
+      background: linear-gradient(180deg, #FF672B 0%, #E34109 100%);
+      border-color: rgba(255, 180, 145, 0.45);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
     }
 
     .hud-btn.active {
-      background: rgba(255, 85, 20, 0.34);
-      box-shadow: inset 0 0 0 1px rgba(255, 130, 80, 0.65);
+      background: rgba(255, 255, 255, 0.28);
+      border-color: rgba(255, 255, 255, 0.48);
     }
 
     .hud-sep {
       width: 1px;
       height: 22px;
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.2);
     }
 
     @media (max-width: 375px) {
@@ -771,7 +874,7 @@
         gap: 12px;
       }
       .panel {
-        padding: 13px;
+        padding: 14px;
       }
       .swatch {
         width: 31px;
@@ -781,13 +884,25 @@
   </style>
 </head>
 <body>
+  <div class="ambient-backdrop" aria-hidden="true">
+    <div class="ambient-orb primary"></div>
+    <div class="ambient-orb secondary"></div>
+    <div class="ambient-orb cool"></div>
+  </div>
+
+  <!-- Native iOS Safari Taptic switch helper (iOS 17.4+) -->
+  <div class="ios-haptic-host" aria-hidden="true">
+    <input type="checkbox" switch id="iosHapticSwitch" tabindex="-1">
+    <label for="iosHapticSwitch" id="iosHapticLabel"></label>
+  </div>
+
   <main class="app" id="editorApp">
     <header class="topbar">
       <div class="brand">
         <span class="brand-diode" aria-hidden="true"></span>
         <h1>LED Scroller</h1>
       </div>
-      <button type="button" class="icon-btn" id="resetBtn" title="Restaurar padrão">
+      <button type="button" class="glass-pill-btn" id="resetBtn" title="Restaurar padrão">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
         </svg>
@@ -795,7 +910,7 @@
       </button>
     </header>
 
-    <!-- Live Hardware LED Preview -->
+    <!-- Live Liquid Glass LED Preview -->
     <section class="preview-shell" aria-label="Pré-visualização ao vivo do painel LED">
       <div class="preview-viewport" id="previewTrigger" role="button" tabindex="0" aria-label="Tocar para exibir em tela cheia">
         <canvas id="previewCanvas"></canvas>
@@ -846,7 +961,7 @@
       <div class="control-group">
         <div class="control-head">
           <label class="control-label" for="speedSlider">Velocidade</label>
-          <span class="control-value" id="speedValue">5</span>
+          <span class="control-value" id="speedValue">5x</span>
         </div>
         <input type="range" id="speedSlider" class="slider" min="0" max="10" step="0.5" value="5">
         <div class="segmented" id="directionControl" role="group" aria-label="Direção da rolagem">
@@ -985,6 +1100,26 @@
 
       const STORAGE_KEY = 'led_scroller_state_v1';
       const PRESETS_KEY = 'led_scroller_presets_v1';
+      const EDITOR_THEME_COLOR = '#07080B';
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      const iosHapticLabel = document.getElementById('iosHapticLabel');
+      const themeColorMeta = document.getElementById('themeColorMeta');
+
+      function triggerHaptic() {
+        if (!isIOS || !iosHapticLabel) return;
+        try {
+          iosHapticLabel.click();
+        } catch {}
+      }
+
+      function setSafariThemeColor(color) {
+        if (themeColorMeta) {
+          themeColorMeta.setAttribute('content', color);
+        }
+      }
 
       const TEXT_COLORS = [
         { name: 'Branco', value: '#FFFFFF' },
@@ -1079,7 +1214,6 @@
           if (!raw) return { ...DEFAULT_STATE };
           const parsed = JSON.parse(raw);
           const merged = { ...DEFAULT_STATE, ...parsed };
-          // Upgrade earlier v1 default density ('medium') to crisp 'fine' once
           if (!parsed._v2) {
             merged.density = 'fine';
             merged._v2 = true;
@@ -1156,8 +1290,6 @@
 
       // =========================================================================
       // High-FPS Retina LED & Smooth Neon Renderer
-      // Draws crisp full-resolution typography + native color emojis, then applies
-      // a pre-cached perforated HD LED aperture grille for maximum legibility.
       // =========================================================================
       class LedRenderer {
         constructor(canvas, isPreview) {
@@ -1165,14 +1297,12 @@
           this.ctx = canvas.getContext('2d', { alpha: false });
           this.isPreview = isPreview;
 
-          // Cached unlit subtle diode background & perforated LED aperture mask
           this.bgCache = document.createElement('canvas');
           this.bgCacheCtx = this.bgCache.getContext('2d', { alpha: false });
           this.maskCache = document.createElement('canvas');
           this.maskCacheCtx = this.maskCache.getContext('2d');
           this.cacheKey = '';
 
-          // Virtual display dimensions (in logical px, post-rotation)
           this.logicalW = 1;
           this.logicalH = 1;
           this.dpr = 1;
@@ -1227,7 +1357,6 @@
           const offsetX = (this.logicalW - cols * pitch) * 0.5;
           const offsetY = (this.logicalH - rows * pitch) * 0.5;
 
-          // 1. Subtle unlit LED matrix background
           this.bgCache.width = pw;
           this.bgCache.height = ph;
           const bctx = this.bgCacheCtx;
@@ -1251,7 +1380,6 @@
           }
           bctx.fill();
 
-          // 2. Perforated HD LED aperture grille overlay (keeps text 100% crisp & legible!)
           this.maskCache.width = pw;
           this.maskCache.height = ph;
           const mctx = this.maskCacheCtx;
@@ -1294,7 +1422,6 @@
           const bgRgb = hexToRgb(state.bgColor);
           const isDarkBg = rgbLuminance(bgRgb.r, bgRgb.g, bgRgb.b) < 0.38;
 
-          // Blink brightness factor
           let blinkAlpha = 1;
           if (state.blink === 'slow') {
             const wave = Math.sin(nowSec * Math.PI * 2.2);
@@ -1304,7 +1431,6 @@
             blinkAlpha = wave > 0 ? 1 : 0.06;
           }
 
-          // Transform for rotation + optional horizontal mirror
           ctx.save();
           ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
@@ -1319,11 +1445,9 @@
           }
           ctx.translate(-W * 0.5, -H * 0.5);
 
-          // Scale fraction: keeps Portuguese accents & emojis completely unclipped up to 95%
-          const sizeNorm = (state.size - 35) / 60; // 0..1
-          const fontRatio = 0.32 + sizeNorm * 0.50; // 0.32..0.82 of display height
+          const sizeNorm = (state.size - 35) / 60;
+          const fontRatio = 0.32 + sizeNorm * 0.50;
 
-          // High-resolution HD LED pitch
           let rows;
           if (state.density === 'fine') rows = this.isPreview ? 44 : 68;
           else if (state.density === 'large') rows = this.isPreview ? 24 : 36;
@@ -1332,12 +1456,10 @@
           const pitch = H / rows;
           const cols = Math.max(12, Math.floor(W / pitch));
 
-          // Measure text in display space
           const fontPxDisplay = H * fontRatio;
           ctx.font = getFontString(state.font, fontPxDisplay);
           const measuredDisplayW = Math.max(1, ctx.measureText(displayText).width);
 
-          // Compute seamless scrolling loop
           const effectiveSpeed = (state.direction === 'static' || state.speed <= 0 || (!this.isPreview && isPaused))
             ? 0
             : state.speed;
@@ -1372,7 +1494,6 @@
             }
           }
 
-          // Compute all visible X positions for seamless loop (or centered fit for static)
           let drawPositions = [];
           let staticFitScale = 1;
           if (state.direction === 'static' || state.speed <= 0) {
@@ -1448,7 +1569,6 @@
       // UI Construction & Synchronization
       // =========================================================================
       function buildSwatches() {
-        // Text Color Swatches
         textSwatches.innerHTML = '';
         TEXT_COLORS.forEach((item) => {
           const btn = document.createElement('button');
@@ -1459,6 +1579,7 @@
           btn.dataset.color = item.value;
           btn.setAttribute('aria-label', `Cor do texto: ${item.name}`);
           btn.addEventListener('click', () => {
+            triggerHaptic();
             state.colorMode = 'solid';
             state.textColor = item.value;
             ensureContrast('text');
@@ -1468,7 +1589,6 @@
           textSwatches.appendChild(btn);
         });
 
-        // Rainbow Swatch
         const rb = document.createElement('button');
         rb.type = 'button';
         rb.className = 'swatch swatch-rainbow';
@@ -1476,13 +1596,13 @@
         rb.dataset.rainbow = 'true';
         rb.setAttribute('aria-label', 'Cor do texto: Arco-Íris RGB');
         rb.addEventListener('click', () => {
+          triggerHaptic();
           state.colorMode = 'rainbow';
           syncUI();
           saveState();
         });
         textSwatches.appendChild(rb);
 
-        // Custom Text Color Picker
         const textPickerWrap = document.createElement('label');
         textPickerWrap.className = 'swatch swatch-picker';
         textPickerWrap.title = 'Cor personalizada';
@@ -1501,7 +1621,6 @@
           saveState();
         });
 
-        // Background Swatches
         bgSwatches.innerHTML = '';
         BG_COLORS.forEach((item) => {
           const btn = document.createElement('button');
@@ -1512,6 +1631,7 @@
           btn.dataset.color = item.value;
           btn.setAttribute('aria-label', `Cor do fundo: ${item.name}`);
           btn.addEventListener('click', () => {
+            triggerHaptic();
             state.bgColor = item.value;
             ensureContrast('bg');
             syncUI();
@@ -1520,7 +1640,6 @@
           bgSwatches.appendChild(btn);
         });
 
-        // Custom BG Color Picker
         const bgPickerWrap = document.createElement('label');
         bgPickerWrap.className = 'swatch swatch-picker';
         bgPickerWrap.title = 'Cor de fundo personalizada';
@@ -1539,7 +1658,6 @@
         });
       }
 
-      // Prevent accidental invisible white-on-white or black-on-black
       function ensureContrast(changed) {
         if (state.colorMode === 'rainbow') return;
         const t = hexToRgb(state.textColor);
@@ -1564,6 +1682,7 @@
         saveBtn.innerHTML = '+ Salvar';
         saveBtn.title = 'Salvar mensagem atual nos atalhos rápidos';
         saveBtn.addEventListener('click', () => {
+          triggerHaptic();
           const text = state.text.trim();
           if (!text) {
             showToast('Digite uma mensagem primeiro');
@@ -1597,9 +1716,11 @@
 
           const dot = document.createElement('span');
           dot.className = 'preset-dot';
+          const dotColor = preset.textColor || '#FF6A00';
+          dot.style.color = dotColor;
           dot.style.background = preset.colorMode === 'rainbow'
             ? 'conic-gradient(#FF2B2B, #FFD400, #1EE868, #00E5FF, #FF2A85, #FF2B2B)'
-            : (preset.textColor || '#FF6A00');
+            : dotColor;
 
           const label = document.createElement('span');
           label.className = 'preset-label';
@@ -1616,12 +1737,14 @@
           `;
           del.addEventListener('click', (e) => {
             e.stopPropagation();
+            triggerHaptic();
             presets.splice(idx, 1);
             savePresets();
             renderPresets();
           });
 
           const applyPreset = () => {
+            triggerHaptic();
             state.text = preset.text;
             if (preset.textColor) state.textColor = preset.textColor;
             if (preset.colorMode) state.colorMode = preset.colorMode;
@@ -1645,6 +1768,19 @@
         });
       }
 
+      function updateAmbientGlassTint() {
+        let ambient = state.textColor;
+        if (state.colorMode === 'rainbow') {
+          ambient = '#00D4FF';
+        } else {
+          const rgb = hexToRgb(state.textColor);
+          if (rgbLuminance(rgb.r, rgb.g, rgb.b) < 0.12) {
+            ambient = '#FF6A00';
+          }
+        }
+        document.documentElement.style.setProperty('--led-ambient', ambient);
+      }
+
       function syncUI() {
         if (textInput.value !== state.text) {
           textInput.value = state.text;
@@ -1659,7 +1795,6 @@
         sizeSlider.value = String(state.size);
         sizeValue.textContent = `${state.size}%`;
 
-        // Segmented groups
         directionControl.querySelectorAll('.seg-btn').forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.dir === state.direction);
         });
@@ -1678,7 +1813,6 @@
           btn.classList.toggle('active', btn.dataset.blink === state.blink);
         });
 
-        // Text swatches
         let matchedTextName = null;
         textSwatches.querySelectorAll('.swatch').forEach((el) => {
           if (el.dataset.rainbow) {
@@ -1698,7 +1832,6 @@
           ? 'Arco-Íris RGB'
           : (matchedTextName || state.textColor.toUpperCase());
 
-        // BG swatches
         let matchedBgName = null;
         bgSwatches.querySelectorAll('.swatch').forEach((el) => {
           if (el.dataset.color) {
@@ -1714,16 +1847,16 @@
         }
         bgColorLabel.textContent = matchedBgName || state.bgColor.toUpperCase();
 
-        // Toggles
         autoLandscapeToggle.classList.toggle('active', state.autoLandscape);
         autoLandscapeToggle.setAttribute('aria-pressed', String(state.autoLandscape));
         mirrorToggle.classList.toggle('active', state.mirror);
         mirrorToggle.setAttribute('aria-pressed', String(state.mirror));
 
-        // Fullscreen HUD state
         hudPauseBtn.textContent = isPaused ? 'Continuar' : 'Pausar';
         hudMirrorBtn.classList.toggle('active', state.mirror);
         hudFlipBtn.classList.toggle('active', stageFlip180);
+
+        updateAmbientGlassTint();
       }
 
       // =========================================================================
@@ -1764,6 +1897,7 @@
       }
 
       function openStage() {
+        triggerHaptic();
         textInput.blur();
         isStageOpen = true;
         isPaused = false;
@@ -1771,28 +1905,29 @@
         stageOverlay.classList.add('open');
         stageOverlay.setAttribute('aria-hidden', 'false');
         document.body.classList.add('stage-open');
+        setSafariThemeColor(state.bgColor);
         stageRenderer.resetScroll();
         syncUI();
         requestWakeLock();
 
-        // Try native fullscreen on platforms that support it (ignored cleanly on iOS Safari)
         try {
           if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
             document.documentElement.requestFullscreen().catch(() => {});
           }
         } catch {}
 
-        // Briefly reveal HUD so the user immediately knows how to exit, then vanish cleanly
         showHud(1800);
       }
 
       function closeStage() {
+        triggerHaptic();
         isStageOpen = false;
         isPaused = false;
         stageOverlay.classList.remove('open');
         stageOverlay.setAttribute('aria-hidden', 'true');
         stageHud.classList.remove('visible');
         document.body.classList.remove('stage-open');
+        setSafariThemeColor(EDITOR_THEME_COLOR);
         clearTimeout(hudHideTimer);
         releaseWakeLock();
 
@@ -1820,6 +1955,7 @@
       });
 
       clearTextBtn.addEventListener('click', () => {
+        triggerHaptic();
         state.text = '';
         textInput.value = '';
         textInput.focus();
@@ -1837,6 +1973,7 @@
       });
 
       resetBtn.addEventListener('click', () => {
+        triggerHaptic();
         const currentText = state.text;
         state = { ...DEFAULT_STATE, text: currentText || DEFAULT_STATE.text };
         stageFlip180 = false;
@@ -1867,6 +2004,7 @@
       directionControl.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
+        triggerHaptic();
         const dir = btn.dataset.dir;
         state.direction = dir;
         if (dir !== 'static' && state.speed <= 0) {
@@ -1880,6 +2018,7 @@
       styleControl.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
+        triggerHaptic();
         state.style = btn.dataset.style;
         syncUI();
         saveState();
@@ -1888,6 +2027,7 @@
       densityControl.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
+        triggerHaptic();
         state.density = btn.dataset.density;
         syncUI();
         saveState();
@@ -1896,6 +2036,7 @@
       fontControl.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
+        triggerHaptic();
         state.font = btn.dataset.font;
         syncUI();
         saveState();
@@ -1904,24 +2045,26 @@
       blinkControl.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
+        triggerHaptic();
         state.blink = btn.dataset.blink;
         syncUI();
         saveState();
       });
 
       autoLandscapeToggle.addEventListener('click', () => {
+        triggerHaptic();
         state.autoLandscape = !state.autoLandscape;
         syncUI();
         saveState();
       });
 
       mirrorToggle.addEventListener('click', () => {
+        triggerHaptic();
         state.mirror = !state.mirror;
         syncUI();
         saveState();
       });
 
-      // Stage tap & HUD controls
       stageOverlay.addEventListener('click', (e) => {
         if (e.target.closest('.stage-hud')) return;
         if (stageHud.classList.contains('visible')) {
@@ -1935,18 +2078,21 @@
       hudExitBtn.addEventListener('click', closeStage);
 
       hudPauseBtn.addEventListener('click', () => {
+        triggerHaptic();
         isPaused = !isPaused;
         syncUI();
         showHud(2400);
       });
 
       hudFlipBtn.addEventListener('click', () => {
+        triggerHaptic();
         stageFlip180 = !stageFlip180;
         syncUI();
         showHud(2400);
       });
 
       hudMirrorBtn.addEventListener('click', () => {
+        triggerHaptic();
         state.mirror = !state.mirror;
         syncUI();
         saveState();
@@ -1954,6 +2100,7 @@
       });
 
       hudSlowerBtn.addEventListener('click', () => {
+        triggerHaptic();
         state.speed = Math.max(0, +(state.speed - 1).toFixed(1));
         if (state.speed === 0) state.direction = 'static';
         syncUI();
@@ -1962,6 +2109,7 @@
       });
 
       hudFasterBtn.addEventListener('click', () => {
+        triggerHaptic();
         if (state.direction === 'static') state.direction = 'left';
         state.speed = Math.min(10, +(state.speed + 1).toFixed(1));
         syncUI();
@@ -2009,14 +2157,12 @@
         requestAnimationFrame(frame);
       }
 
-      // Register offline Service Worker
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
         });
       }
 
-      // Init
       buildSwatches();
       renderPresets();
       syncUI();
