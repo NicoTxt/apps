@@ -63,6 +63,10 @@ Siga estas diretrizes oficiais em vez de improvisar ou reinventar componentes:
    - `user-select: none; -webkit-user-select: none;` na UI (mantendo `user-select: text` em inputs) e `touch-action: manipulation`.
    - **Screen Wake Lock** (`navigator.wakeLock`) quando o app precisar manter a tela acesa.
    - `localStorage` com prefixo único `<slug>_*` e Service Worker (`<slug>/sw.js`) **network-first** para HTML limpando **somente** caches com prefixo `<slug>-`. Sempre incremente a versão do cache (`v2`, `v3`...) ao editar um app existente.
+   - **Navegação Hub ↔ App no modo Web App (obrigatório em todo app):** o Hub grava `sessionStorage.setItem('apps_hub_nav', '1')` ao abrir um app dentro da mesma janela. Todo app deve checar `sessionStorage.getItem('apps_hub_nav') === '1'` (ou `document.referrer` vindo de `../`) e, **somente quando aberto pelo Hub**, exibir no cabeçalho:
+     1. Um botão flutuante Liquid Glass **`<`** (`href="../"`, usando `history.back()` quando `referrer` for o Hub) para voltar ao Hub sem precisar fechar/reabrir o app.
+     2. Um botão **`↗`** (`href="./" target="_blank" rel="noopener noreferrer"`) para abrir aquele app em nova aba do Safari / Safari View Controller e permitir adicioná-lo à Tela de Início separado.
+     Quando o app for aberto direto pelo próprio ícone na Tela de Início, esses botões ficam ocultos (`hidden`).
    - **Nunca** altere outros apps existentes ao criar um novo.
 
 ## Checklist ao Criar um Novo App

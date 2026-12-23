@@ -123,13 +123,23 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       padding: 2px 4px 0;
+    }
+
+    .topbar-left,
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 9px;
+      min-width: 0;
     }
 
     .brand-diode {
@@ -148,6 +158,9 @@
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Floating Liquid Glass action pill */
@@ -164,12 +177,24 @@
       font-family: inherit;
       font-size: 12px;
       font-weight: 600;
+      text-decoration: none;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 5px;
       cursor: pointer;
+      flex-shrink: 0;
       box-shadow: var(--glass-rim), 0 6px 18px rgba(0, 0, 0, 0.34);
       transition: transform 0.2s var(--spring), opacity 0.15s ease;
+    }
+
+    .glass-pill-btn.icon-only {
+      width: 34px;
+      padding: 0;
+    }
+
+    .glass-pill-btn.hidden {
+      display: none;
     }
 
     .glass-pill-btn:hover {
@@ -838,16 +863,32 @@
 
   <main class="app" id="editorApp">
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-diode" aria-hidden="true"></span>
-        <h1>LED Scroller</h1>
+      <div class="topbar-left">
+        <a class="glass-pill-btn icon-only hidden" id="hubBackBtn" href="../" title="Voltar ao Hub" aria-label="Voltar para Utilidades">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+        </a>
+        <div class="brand">
+          <span class="brand-diode" aria-hidden="true"></span>
+          <h1>LED Scroller</h1>
+        </div>
       </div>
-      <button type="button" class="glass-pill-btn" id="resetBtn" title="Restaurar padrão">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
-        </svg>
-        Reset
-      </button>
+      <div class="topbar-actions">
+        <a class="glass-pill-btn icon-only hidden" id="safariOpenBtn" href="./" target="_blank" rel="noopener noreferrer" title="Abrir no Safari" aria-label="Abrir em nova aba do Safari">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+        </a>
+        <button type="button" class="glass-pill-btn" id="resetBtn" title="Restaurar padrão">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+          Reset
+        </button>
+      </div>
     </header>
 
     <!-- Sticky Floating Liquid Glass LED Preview -->
@@ -2071,12 +2112,48 @@
         requestAnimationFrame(frame);
       }
 
+      function initHubControls() {
+        const hubBackBtn = document.getElementById('hubBackBtn');
+        const safariOpenBtn = document.getElementById('safariOpenBtn');
+        let openedFromHub = false;
+        let isHubReferrer = false;
+
+        try {
+          if (sessionStorage.getItem('apps_hub_nav') === '1') {
+            openedFromHub = true;
+          }
+        } catch {}
+
+        try {
+          if (document.referrer) {
+            const ref = new URL(document.referrer);
+            const hubUrl = new URL('../', location.href);
+            if (ref.origin === hubUrl.origin && ref.pathname.replace(/index\.html$/, '') === hubUrl.pathname) {
+              isHubReferrer = true;
+              openedFromHub = true;
+            }
+          }
+        } catch {}
+
+        if (openedFromHub) {
+          hubBackBtn.classList.remove('hidden');
+          safariOpenBtn.classList.remove('hidden');
+          hubBackBtn.addEventListener('click', (e) => {
+            if (isHubReferrer && window.history.length > 1) {
+              e.preventDefault();
+              window.history.back();
+            }
+          });
+        }
+      }
+
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
         });
       }
 
+      initHubControls();
       buildSwatches();
       renderPresets();
       syncUI();

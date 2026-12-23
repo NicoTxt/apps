@@ -266,25 +266,35 @@
     .app-card {
       display: flex;
       align-items: center;
-      gap: 14px;
-      padding: 12px 15px 12px 12px;
+      gap: 8px;
+      padding: 10px 10px 10px 12px;
       border-radius: var(--radius-lg);
       background: var(--surface);
       border: 1px solid var(--border);
       box-shadow: var(--content-rim), 0 8px 22px rgba(0, 0, 0, 0.3);
-      text-decoration: none;
-      color: inherit;
-      transition: transform 0.22s var(--spring), opacity 0.15s ease;
+      transition: transform 0.22s var(--spring), border-color 0.15s ease;
     }
 
     .app-card:hover {
-      background: var(--surface-hover);
       border-color: var(--border-strong);
     }
 
-    .app-card:active {
-      transform: scale(0.975);
-      opacity: 0.92;
+    .app-card-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: inherit;
+      padding: 2px 0;
+      border-radius: 14px;
+      transition: transform 0.2s var(--spring), opacity 0.15s ease;
+    }
+
+    .app-card-main:active {
+      transform: scale(0.98);
+      opacity: 0.9;
     }
 
     .app-icon {
@@ -344,22 +354,28 @@
       overflow: hidden;
     }
 
-    .app-chevron {
-      width: 28px;
-      height: 28px;
+    .app-safari-btn {
+      width: 40px;
+      height: 40px;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       color: var(--text-muted);
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      text-decoration: none;
       flex-shrink: 0;
-      transition: transform 0.2s var(--spring);
+      transition: transform 0.2s var(--spring), background 0.15s ease, color 0.15s ease;
     }
 
-    .app-card:hover .app-chevron {
+    .app-safari-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
       color: #FFFFFF;
-      transform: translateX(2px);
+    }
+
+    .app-safari-btn:active {
+      transform: scale(0.92);
     }
 
     .empty-state {
@@ -415,7 +431,7 @@
     <section class="apps-list" id="appsList" aria-label="Lista de aplicativos"></section>
 
     <footer class="footer">
-      Abra qualquer app e use <strong>Compartilhar → Adicionar à Tela de Início</strong> no Safari para instalar como app independente.
+      Toque no app para abrir aqui, ou em <strong>↗</strong> para abrir no Safari e salvar na Tela de Início separado.
     </footer>
   </main>
 
@@ -489,9 +505,15 @@
         }
 
         filtered.forEach((app) => {
-          const card = document.createElement('a');
+          const card = document.createElement('article');
           card.className = 'app-card';
-          card.href = `./${app.slug}/`;
+
+          const mainLink = document.createElement('a');
+          mainLink.className = 'app-card-main';
+          mainLink.href = `./${app.slug}/`;
+          mainLink.addEventListener('click', () => {
+            try { sessionStorage.setItem('apps_hub_nav', '1'); } catch {}
+          });
 
           const img = document.createElement('img');
           img.className = 'app-icon';
@@ -524,17 +546,24 @@
           desc.textContent = app.description || '';
 
           meta.append(titleRow, desc);
+          mainLink.append(img, meta);
 
-          const chevron = document.createElement('span');
-          chevron.className = 'app-chevron';
-          chevron.setAttribute('aria-hidden', 'true');
-          chevron.innerHTML = `
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"/>
+          const safariLink = document.createElement('a');
+          safariLink.className = 'app-safari-btn';
+          safariLink.href = `./${app.slug}/`;
+          safariLink.target = '_blank';
+          safariLink.rel = 'noopener noreferrer';
+          safariLink.title = `Abrir ${app.name} no Safari`;
+          safariLink.setAttribute('aria-label', `Abrir ${app.name} em nova aba do Safari`);
+          safariLink.innerHTML = `
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+              <polyline points="15 3 21 3 21 9"/>
+              <line x1="10" y1="14" x2="21" y2="3"/>
             </svg>
           `;
 
-          card.append(img, meta, chevron);
+          card.append(mainLink, safariLink);
           appsList.appendChild(card);
         });
       }
