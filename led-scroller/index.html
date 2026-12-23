@@ -15,24 +15,32 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <style>
+    @view-transition {
+      navigation: auto;
+    }
+
     :root {
       color-scheme: dark;
       --bg: #07080B;
       --led-ambient: #FF6A00;
-      --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.025) 48%, rgba(255, 255, 255, 0.06) 100%), rgba(22, 24, 32, 0.54);
-      --glass-strong: linear-gradient(155deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.035) 50%, rgba(255, 255, 255, 0.08) 100%), rgba(24, 27, 36, 0.64);
-      --glass-well: rgba(6, 7, 10, 0.52);
-      --glass-border: rgba(255, 255, 255, 0.145);
-      --glass-border-strong: rgba(255, 255, 255, 0.22);
-      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 1px 0 0 rgba(255, 255, 255, 0.07);
-      --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.48);
+      /* Content layer — clean iOS Grouped Inset surfaces (per Apple HIG: no glass in content layer) */
+      --surface: #14161D;
+      --surface-raised: #1C1F28;
+      --well: #0B0D12;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --content-rim: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      /* Floating control layer — Apple Liquid Glass */
+      --glass-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.035) 50%, rgba(255, 255, 255, 0.08) 100%), rgba(24, 27, 36, 0.62);
+      --glass-border: rgba(255, 255, 255, 0.2);
+      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
       --text: #F6F7FA;
       --text-muted: rgba(235, 238, 248, 0.68);
       --text-dim: rgba(235, 238, 248, 0.42);
       --accent: #FF5514;
       --accent-text: #FFFFFF;
       --radius-deck: 26px;
-      --radius-lg: 24px;
+      --radius-lg: 22px;
       --radius-md: 17px;
       --radius-pill: 999px;
       --spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -48,7 +56,7 @@
       margin: 0;
       padding: 0;
       min-height: 100dvh;
-      background: var(--bg);
+      background-color: var(--bg);
       color: var(--text);
       font-family: var(--font-ui);
       -webkit-font-smoothing: antialiased;
@@ -71,7 +79,7 @@
       height: 100dvh;
     }
 
-    /* Dynamic Ambient Light behind Liquid Glass layers */
+    /* Subtle top ambient light refracting through the floating preview deck */
     .ambient-backdrop {
       position: fixed;
       inset: 0;
@@ -82,50 +90,16 @@
 
     .ambient-orb {
       position: absolute;
-      border-radius: 50%;
-      filter: blur(78px);
-      will-change: background, opacity;
-      transition: background 0.55s ease, opacity 0.55s ease;
-    }
-
-    .ambient-orb.primary {
       width: 340px;
-      height: 240px;
-      top: -60px;
+      height: 220px;
+      top: -65px;
       left: 50%;
       transform: translateX(-50%);
+      border-radius: 50%;
       background: var(--led-ambient);
-      opacity: 0.24;
-    }
-
-    .ambient-orb.secondary {
-      width: 280px;
-      height: 280px;
-      bottom: 8%;
-      right: -90px;
-      background: var(--led-ambient);
-      opacity: 0.11;
-    }
-
-    .ambient-orb.cool {
-      width: 260px;
-      height: 260px;
-      top: 44%;
-      left: -110px;
-      background: #2C5BFF;
-      opacity: 0.08;
-    }
-
-    /* Hidden native iOS Safari Taptic switch helper */
-    .ios-haptic-host {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 0;
-      height: 0;
-      opacity: 0;
-      pointer-events: none;
-      overflow: hidden;
+      filter: blur(80px);
+      opacity: 0.22;
+      transition: background-color 0.45s ease;
     }
 
     .app {
@@ -165,7 +139,6 @@
       background: var(--led-ambient);
       box-shadow: 0 0 10px var(--led-ambient);
       flex-shrink: 0;
-      transition: background 0.35s ease, box-shadow 0.35s ease;
     }
 
     .brand h1 {
@@ -177,10 +150,11 @@
       color: var(--text);
     }
 
+    /* Floating Liquid Glass action pill */
     .glass-pill-btn {
       appearance: none;
       border: 1px solid var(--glass-border);
-      background: var(--glass-bg);
+      background: var(--glass-surface);
       backdrop-filter: blur(24px) saturate(185%);
       -webkit-backdrop-filter: blur(24px) saturate(185%);
       color: var(--text-muted);
@@ -194,35 +168,30 @@
       align-items: center;
       gap: 5px;
       cursor: pointer;
-      box-shadow: var(--glass-rim), 0 6px 18px rgba(0, 0, 0, 0.32);
-      transition: transform 0.22s var(--spring), color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .glass-pill-btn:active {
-      transform: scale(0.94);
-      border-color: var(--glass-border-strong);
-      color: var(--text);
+      box-shadow: var(--glass-rim), 0 6px 18px rgba(0, 0, 0, 0.34);
+      transition: transform 0.2s var(--spring), opacity 0.15s ease;
     }
 
     .glass-pill-btn:hover {
       color: var(--text);
     }
 
-    /* Sticky Liquid Glass LED Preview Deck (concentric 26px outer / 9px pad / 17px inner) */
+    .glass-pill-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Sticky Floating Liquid Glass Preview Deck (concentric: 26px outer / 9px pad / 17px inner) */
     .preview-shell {
       position: sticky;
       top: max(10px, env(safe-area-inset-top));
       z-index: 25;
-      background: var(--glass-strong);
+      background: var(--glass-surface);
       backdrop-filter: blur(30px) saturate(195%);
       -webkit-backdrop-filter: blur(30px) saturate(195%);
-      border: 1px solid var(--glass-border-strong);
+      border: 1px solid var(--glass-border);
       border-radius: var(--radius-deck);
       padding: 9px;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.32),
-        inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-        0 18px 42px rgba(0, 0, 0, 0.58);
+      box-shadow: var(--glass-rim), 0 18px 42px rgba(0, 0, 0, 0.58);
     }
 
     .preview-viewport {
@@ -234,7 +203,6 @@
       background: #000000;
       box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.9);
       cursor: pointer;
-      user-select: none;
     }
 
     .preview-viewport::after {
@@ -244,7 +212,7 @@
       pointer-events: none;
       border-radius: inherit;
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-      background: linear-gradient(175deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 32%);
+      background: linear-gradient(175deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0) 30%);
     }
 
     #previewCanvas {
@@ -262,9 +230,9 @@
       gap: 5px;
       padding: 6px 11px;
       border-radius: var(--radius-pill);
-      background: rgba(20, 22, 28, 0.58);
-      backdrop-filter: blur(18px) saturate(180%);
-      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      background: rgba(20, 22, 28, 0.56);
+      backdrop-filter: blur(18px) saturate(185%);
+      -webkit-backdrop-filter: blur(18px) saturate(185%);
       border: 1px solid rgba(255, 255, 255, 0.22);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px rgba(0, 0, 0, 0.45);
       color: rgba(255, 255, 255, 0.94);
@@ -274,7 +242,7 @@
       pointer-events: none;
     }
 
-    /* Message Input & Glossy Liquid Glass Primary CTA */
+    /* Message Input & Primary CTA */
     .composer {
       display: flex;
       flex-direction: column;
@@ -285,18 +253,15 @@
       position: relative;
       display: flex;
       align-items: center;
-      background: var(--glass-bg);
-      backdrop-filter: blur(26px) saturate(185%);
-      -webkit-backdrop-filter: blur(26px) saturate(185%);
-      border: 1px solid var(--glass-border-strong);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
       border-radius: 18px;
-      box-shadow: var(--glass-rim), 0 8px 24px rgba(0, 0, 0, 0.36);
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: var(--content-rim);
+      transition: border-color 0.18s ease;
     }
 
     .input-wrap:focus-within {
-      border-color: rgba(255, 118, 64, 0.72);
-      box-shadow: var(--glass-rim), 0 0 0 3px rgba(255, 85, 20, 0.22), 0 10px 26px rgba(0, 0, 0, 0.42);
+      border-color: rgba(255, 118, 64, 0.78);
     }
 
     #textInput {
@@ -326,7 +291,7 @@
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: none;
       background: rgba(255, 255, 255, 0.12);
       color: var(--text-muted);
       display: inline-flex;
@@ -334,7 +299,7 @@
       justify-content: center;
       cursor: pointer;
       opacity: 1;
-      transition: opacity 0.15s ease, background 0.15s ease, transform 0.2s var(--spring);
+      transition: opacity 0.15s ease, transform 0.2s var(--spring);
     }
 
     .clear-btn.hidden {
@@ -344,17 +309,16 @@
 
     .clear-btn:active {
       transform: scale(0.88);
-      background: rgba(255, 255, 255, 0.22);
     }
 
     .play-cta {
       appearance: none;
-      border: 1px solid rgba(255, 175, 138, 0.42);
+      border: 1px solid rgba(255, 175, 138, 0.4);
       width: 100%;
       height: 54px;
       border-radius: var(--radius-pill);
       background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 48%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 48%),
         linear-gradient(180deg, #FF672B 0%, #E34109 100%);
       color: var(--accent-text);
       font-family: inherit;
@@ -368,22 +332,17 @@
       gap: 9px;
       cursor: pointer;
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.48),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.2),
-        0 10px 28px rgba(255, 85, 20, 0.36);
-      transition: transform 0.22s var(--spring), filter 0.15s ease;
-    }
-
-    .play-cta:hover {
-      filter: brightness(1.06);
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        0 10px 26px rgba(255, 85, 20, 0.32);
+      transition: transform 0.22s var(--spring), opacity 0.15s ease;
     }
 
     .play-cta:active {
       transform: scale(0.97);
-      filter: brightness(0.96);
+      opacity: 0.92;
     }
 
-    /* Saved Presets Strip (Liquid Glass Pills) */
+    /* Saved Presets Strip */
     .presets-row {
       display: flex;
       align-items: center;
@@ -406,17 +365,15 @@
       height: 36px;
       padding: 0 13px;
       border-radius: var(--radius-pill);
-      background: var(--glass-bg);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
-      border: 1px solid var(--glass-border);
+      background: var(--surface);
+      border: 1px solid var(--border);
       color: var(--text);
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
-      box-shadow: var(--glass-rim), 0 4px 14px rgba(0, 0, 0, 0.28);
-      transition: transform 0.22s var(--spring), border-color 0.15s ease;
+      box-shadow: var(--content-rim);
+      transition: transform 0.2s var(--spring);
     }
 
     .preset-chip:active {
@@ -424,9 +381,9 @@
     }
 
     .preset-chip.save-chip {
-      background: linear-gradient(155deg, rgba(255, 118, 64, 0.26) 0%, rgba(255, 85, 20, 0.12) 100%);
-      border-color: rgba(255, 125, 75, 0.42);
-      color: #FFA07A;
+      background: rgba(255, 85, 20, 0.14);
+      border-color: rgba(255, 118, 64, 0.36);
+      color: #FF9A70;
       font-weight: 600;
     }
 
@@ -435,7 +392,6 @@
       height: 8px;
       border-radius: 50%;
       flex-shrink: 0;
-      box-shadow: 0 0 6px currentColor;
     }
 
     .preset-label {
@@ -463,15 +419,13 @@
       color: var(--text);
     }
 
-    /* Liquid Glass Control Panels */
+    /* Content Layer — Clean iOS Grouped Inset Panels (zero unnecessary blur) */
     .panel {
-      background: var(--glass-bg);
-      backdrop-filter: blur(28px) saturate(185%);
-      -webkit-backdrop-filter: blur(28px) saturate(185%);
-      border: 1px solid var(--glass-border);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg);
       padding: 16px;
-      box-shadow: var(--glass-rim), var(--glass-shadow);
+      box-shadow: var(--content-rim);
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -505,7 +459,7 @@
       color: var(--text);
     }
 
-    /* iOS-inspired Tactile Slider */
+    /* Native-feel Slider */
     input[type="range"].slider {
       -webkit-appearance: none;
       appearance: none;
@@ -521,11 +475,10 @@
     }
 
     input[type="range"].slider::-webkit-slider-runnable-track {
-      height: 8px;
+      height: 7px;
       border-radius: var(--radius-pill);
-      background: var(--glass-well);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.72);
+      background: var(--well);
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     input[type="range"].slider::-webkit-slider-thumb {
@@ -535,21 +488,19 @@
       height: 26px;
       margin-top: -10px;
       border-radius: 50%;
-      background: linear-gradient(180deg, #FFFFFF 0%, #E7EAF0 100%);
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(0, 0, 0, 0.25);
+      background: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
       transition: transform 0.2s var(--spring);
     }
 
     input[type="range"].slider:active::-webkit-slider-thumb {
-      transform: scale(1.14);
+      transform: scale(1.12);
     }
 
     input[type="range"].slider::-moz-range-track {
-      height: 8px;
+      height: 7px;
       border-radius: var(--radius-pill);
-      background: var(--glass-well);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: var(--well);
     }
 
     input[type="range"].slider::-moz-range-thumb {
@@ -558,10 +509,10 @@
       border-radius: 50%;
       background: #FFFFFF;
       border: none;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
     }
 
-    /* Liquid Glass Pill Segmented Controls */
+    /* Pill Segmented Controls */
     .segmented {
       display: grid;
       grid-auto-flow: column;
@@ -569,9 +520,8 @@
       gap: 4px;
       padding: 4px;
       border-radius: var(--radius-pill);
-      background: var(--glass-well);
-      border: 1px solid rgba(255, 255, 255, 0.085);
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+      background: var(--well);
+      border: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .seg-btn {
@@ -589,7 +539,7 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.2s var(--spring);
+      transition: transform 0.2s var(--spring), opacity 0.15s ease;
     }
 
     .seg-btn:active {
@@ -597,10 +547,10 @@
     }
 
     .seg-btn.active {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.1) 100%);
-      border-color: rgba(255, 255, 255, 0.22);
+      background: #282C38;
+      border-color: rgba(255, 255, 255, 0.14);
       color: #FFFFFF;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), 0 3px 10px rgba(0, 0, 0, 0.42);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 8px rgba(0, 0, 0, 0.38);
     }
 
     /* Color Swatches */
@@ -616,11 +566,10 @@
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.16);
       padding: 0;
       cursor: pointer;
-      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), 0 4px 10px rgba(0, 0, 0, 0.32);
-      transition: transform 0.22s var(--spring), border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.2s var(--spring);
       flex-shrink: 0;
     }
 
@@ -631,7 +580,7 @@
     .swatch.active {
       border-color: #FFFFFF;
       transform: scale(1.1);
-      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.24), 0 4px 14px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.22);
     }
 
     .swatch-rainbow {
@@ -639,8 +588,8 @@
     }
 
     .swatch-picker {
-      background: var(--glass-well);
-      border: 1.5px dashed rgba(255, 255, 255, 0.36);
+      background: var(--well);
+      border: 1.5px dashed rgba(255, 255, 255, 0.32);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -657,77 +606,60 @@
       cursor: pointer;
     }
 
-    /* Frosted Toggle Capsules */
-    .toggle-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    /* Native iOS Switch Rows (<input type="checkbox" switch> — official WebKit Taptic haptics!) */
+    .switch-list {
+      display: flex;
+      flex-direction: column;
     }
 
-    .toggle-btn {
-      appearance: none;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: var(--glass-well);
-      color: var(--text-muted);
-      border-radius: var(--radius-pill);
-      padding: 10px 12px 10px 15px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
+    .switch-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 12px;
+      padding: 10px 2px;
       cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.2s var(--spring);
     }
 
-    .toggle-btn:active {
-      transform: scale(0.96);
+    .switch-row + .switch-row {
+      border-top: 1px solid var(--border);
     }
 
-    .toggle-btn .toggle-pill {
-      width: 38px;
-      height: 22px;
-      border-radius: var(--radius-pill);
-      background: rgba(255, 255, 255, 0.14);
-      position: relative;
-      flex-shrink: 0;
-      transition: background 0.2s ease;
+    .switch-row:first-child {
+      padding-top: 2px;
     }
 
-    .toggle-btn .toggle-pill::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #E8EBF2;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-      transition: transform 0.22s var(--spring), background 0.18s ease;
+    .switch-row:last-child {
+      padding-bottom: 2px;
     }
 
-    .toggle-btn.active {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.06) 100%);
-      border-color: rgba(255, 255, 255, 0.22);
+    .switch-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .switch-title {
+      font-size: 15px;
+      font-weight: 600;
       color: var(--text);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
 
-    .toggle-btn.active .toggle-pill {
-      background: #30D158; /* Authentic iOS active switch green */
+    .switch-sub {
+      font-size: 12px;
+      color: var(--text-dim);
     }
 
-    .toggle-btn.active .toggle-pill::after {
-      transform: translateX(16px);
-      background: #FFFFFF;
+    .native-switch {
+      accent-color: #30D158;
+      margin: 0;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     .divider {
       height: 1px;
-      background: rgba(255, 255, 255, 0.09);
+      background: var(--border);
       margin: -2px 0;
     }
 
@@ -740,16 +672,16 @@
       pointer-events: none;
     }
 
-    /* Liquid Glass Toast */
+    /* Floating Liquid Glass Toast */
     .toast {
       position: fixed;
       left: 50%;
       bottom: max(22px, env(safe-area-inset-bottom));
-      transform: translate(-50%, 16px);
-      background: var(--glass-strong);
+      transform: translate(-50%, 14px);
+      background: var(--glass-surface);
       backdrop-filter: blur(28px) saturate(200%);
       -webkit-backdrop-filter: blur(28px) saturate(200%);
-      border: 1px solid var(--glass-border-strong);
+      border: 1px solid var(--glass-border);
       color: var(--text);
       padding: 10px 18px;
       border-radius: var(--radius-pill);
@@ -767,7 +699,7 @@
       transform: translate(-50%, 0);
     }
 
-    /* Fullscreen LED Stage */
+    /* Fullscreen LED Stage with native @starting-style display transition */
     .stage-overlay {
       position: fixed;
       inset: 0;
@@ -780,10 +712,19 @@
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, display 0.2s allow-discrete;
     }
 
     .stage-overlay.open {
       display: flex;
+      opacity: 1;
+    }
+
+    @starting-style {
+      .stage-overlay.open {
+        opacity: 0;
+      }
     }
 
     #stageCanvas {
@@ -792,12 +733,12 @@
       height: 100%;
     }
 
-    /* Floating iOS 26 Liquid Glass HUD Capsule */
+    /* Floating Liquid Glass HUD Capsule */
     .stage-hud {
       position: fixed;
       left: 50%;
       top: 50%;
-      transform: translate(-50%, -50%) rotate(var(--hud-rot, 0deg)) scale(0.96);
+      transform: translate(-50%, -50%) rotate(var(--hud-rot, 0deg)) scale(0.95);
       display: flex;
       align-items: center;
       gap: 7px;
@@ -805,7 +746,7 @@
       border-radius: var(--radius-pill);
       background:
         linear-gradient(160deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.11) 100%),
-        rgba(20, 22, 30, 0.62);
+        rgba(20, 22, 30, 0.64);
       backdrop-filter: blur(34px) saturate(210%);
       -webkit-backdrop-filter: blur(34px) saturate(210%);
       border: 1px solid rgba(255, 255, 255, 0.28);
@@ -815,7 +756,7 @@
         0 18px 48px rgba(0, 0, 0, 0.68);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.28s var(--spring);
+      transition: opacity 0.22s ease, transform 0.26s var(--spring);
       z-index: 1010;
     }
 
@@ -844,12 +785,12 @@
       cursor: pointer;
       white-space: nowrap;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      transition: background 0.14s ease, transform 0.2s var(--spring);
+      transition: transform 0.2s var(--spring), opacity 0.14s ease;
     }
 
     .hud-btn:active {
       transform: scale(0.92);
-      background: rgba(255, 255, 255, 0.22);
+      opacity: 0.85;
     }
 
     .hud-btn.primary {
@@ -881,19 +822,18 @@
         height: 31px;
       }
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="ambient-backdrop" aria-hidden="true">
-    <div class="ambient-orb primary"></div>
-    <div class="ambient-orb secondary"></div>
-    <div class="ambient-orb cool"></div>
-  </div>
-
-  <!-- Native iOS Safari Taptic switch helper (iOS 17.4+) -->
-  <div class="ios-haptic-host" aria-hidden="true">
-    <input type="checkbox" switch id="iosHapticSwitch" tabindex="-1">
-    <label for="iosHapticSwitch" id="iosHapticLabel"></label>
+    <div class="ambient-orb"></div>
   </div>
 
   <main class="app" id="editorApp">
@@ -910,7 +850,7 @@
       </button>
     </header>
 
-    <!-- Live Liquid Glass LED Preview -->
+    <!-- Sticky Floating Liquid Glass LED Preview -->
     <section class="preview-shell" aria-label="Pré-visualização ao vivo do painel LED">
       <div class="preview-viewport" id="previewTrigger" role="button" tabindex="0" aria-label="Tocar para exibir em tela cheia">
         <canvas id="previewCanvas"></canvas>
@@ -934,6 +874,7 @@
           autocomplete="off"
           autocorrect="off"
           spellcheck="false"
+          writingsuggestions="false"
           enterkeyhint="go"
           maxlength="200"
           aria-label="Texto do painel LED"
@@ -1003,7 +944,7 @@
       </div>
     </section>
 
-    <!-- Visual Style & Practical Options -->
+    <!-- Visual Style & Native iOS Switches -->
     <section class="panel" aria-label="Estilo e exibição">
       <div class="control-group">
         <div class="control-head">
@@ -1050,15 +991,21 @@
 
       <div class="divider"></div>
 
-      <div class="toggle-grid">
-        <button type="button" class="toggle-btn" id="autoLandscapeToggle" aria-pressed="true">
-          <span>Girar 90°</span>
-          <span class="toggle-pill" aria-hidden="true"></span>
-        </button>
-        <button type="button" class="toggle-btn" id="mirrorToggle" aria-pressed="false">
-          <span>Espelhar</span>
-          <span class="toggle-pill" aria-hidden="true"></span>
-        </button>
+      <div class="switch-list">
+        <label class="switch-row" for="autoLandscapeToggle">
+          <span class="switch-text">
+            <span class="switch-title">Girar 90° automático</span>
+            <span class="switch-sub">Funciona mesmo com bloqueio de rotação ligado</span>
+          </span>
+          <input type="checkbox" switch class="native-switch" id="autoLandscapeToggle" checked>
+        </label>
+        <label class="switch-row" for="mirrorToggle">
+          <span class="switch-text">
+            <span class="switch-title">Espelhar texto</span>
+            <span class="switch-sub">Ideal para espelho retrovisor ou câmera frontal</span>
+          </span>
+          <input type="checkbox" switch class="native-switch" id="mirrorToggle">
+        </label>
       </div>
     </section>
   </main>
@@ -1100,22 +1047,14 @@
 
       const STORAGE_KEY = 'led_scroller_state_v1';
       const PRESETS_KEY = 'led_scroller_presets_v1';
-      const EDITOR_THEME_COLOR = '#07080B';
+      const EDITOR_BG = '#07080B';
 
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-      const iosHapticLabel = document.getElementById('iosHapticLabel');
       const themeColorMeta = document.getElementById('themeColorMeta');
 
-      function triggerHaptic() {
-        if (!isIOS || !iosHapticLabel) return;
-        try {
-          iosHapticLabel.click();
-        } catch {}
-      }
-
-      function setSafariThemeColor(color) {
+      // Sync both root background-color (sampled by Safari 26+ glass chrome) and theme-color
+      function setSystemChromeColor(color) {
+        document.documentElement.style.backgroundColor = color;
+        document.body.style.backgroundColor = color;
         if (themeColorMeta) {
           themeColorMeta.setAttribute('content', color);
         }
@@ -1579,7 +1518,6 @@
           btn.dataset.color = item.value;
           btn.setAttribute('aria-label', `Cor do texto: ${item.name}`);
           btn.addEventListener('click', () => {
-            triggerHaptic();
             state.colorMode = 'solid';
             state.textColor = item.value;
             ensureContrast('text');
@@ -1596,7 +1534,6 @@
         rb.dataset.rainbow = 'true';
         rb.setAttribute('aria-label', 'Cor do texto: Arco-Íris RGB');
         rb.addEventListener('click', () => {
-          triggerHaptic();
           state.colorMode = 'rainbow';
           syncUI();
           saveState();
@@ -1631,7 +1568,6 @@
           btn.dataset.color = item.value;
           btn.setAttribute('aria-label', `Cor do fundo: ${item.name}`);
           btn.addEventListener('click', () => {
-            triggerHaptic();
             state.bgColor = item.value;
             ensureContrast('bg');
             syncUI();
@@ -1682,7 +1618,6 @@
         saveBtn.innerHTML = '+ Salvar';
         saveBtn.title = 'Salvar mensagem atual nos atalhos rápidos';
         saveBtn.addEventListener('click', () => {
-          triggerHaptic();
           const text = state.text.trim();
           if (!text) {
             showToast('Digite uma mensagem primeiro');
@@ -1717,7 +1652,6 @@
           const dot = document.createElement('span');
           dot.className = 'preset-dot';
           const dotColor = preset.textColor || '#FF6A00';
-          dot.style.color = dotColor;
           dot.style.background = preset.colorMode === 'rainbow'
             ? 'conic-gradient(#FF2B2B, #FFD400, #1EE868, #00E5FF, #FF2A85, #FF2B2B)'
             : dotColor;
@@ -1737,14 +1671,12 @@
           `;
           del.addEventListener('click', (e) => {
             e.stopPropagation();
-            triggerHaptic();
             presets.splice(idx, 1);
             savePresets();
             renderPresets();
           });
 
           const applyPreset = () => {
-            triggerHaptic();
             state.text = preset.text;
             if (preset.textColor) state.textColor = preset.textColor;
             if (preset.colorMode) state.colorMode = preset.colorMode;
@@ -1847,10 +1779,8 @@
         }
         bgColorLabel.textContent = matchedBgName || state.bgColor.toUpperCase();
 
-        autoLandscapeToggle.classList.toggle('active', state.autoLandscape);
-        autoLandscapeToggle.setAttribute('aria-pressed', String(state.autoLandscape));
-        mirrorToggle.classList.toggle('active', state.mirror);
-        mirrorToggle.setAttribute('aria-pressed', String(state.mirror));
+        autoLandscapeToggle.checked = state.autoLandscape;
+        mirrorToggle.checked = state.mirror;
 
         hudPauseBtn.textContent = isPaused ? 'Continuar' : 'Pausar';
         hudMirrorBtn.classList.toggle('active', state.mirror);
@@ -1897,7 +1827,6 @@
       }
 
       function openStage() {
-        triggerHaptic();
         textInput.blur();
         isStageOpen = true;
         isPaused = false;
@@ -1905,7 +1834,7 @@
         stageOverlay.classList.add('open');
         stageOverlay.setAttribute('aria-hidden', 'false');
         document.body.classList.add('stage-open');
-        setSafariThemeColor(state.bgColor);
+        setSystemChromeColor(state.bgColor);
         stageRenderer.resetScroll();
         syncUI();
         requestWakeLock();
@@ -1920,14 +1849,13 @@
       }
 
       function closeStage() {
-        triggerHaptic();
         isStageOpen = false;
         isPaused = false;
         stageOverlay.classList.remove('open');
         stageOverlay.setAttribute('aria-hidden', 'true');
         stageHud.classList.remove('visible');
         document.body.classList.remove('stage-open');
-        setSafariThemeColor(EDITOR_THEME_COLOR);
+        setSystemChromeColor(EDITOR_BG);
         clearTimeout(hudHideTimer);
         releaseWakeLock();
 
@@ -1955,7 +1883,6 @@
       });
 
       clearTextBtn.addEventListener('click', () => {
-        triggerHaptic();
         state.text = '';
         textInput.value = '';
         textInput.focus();
@@ -1973,7 +1900,6 @@
       });
 
       resetBtn.addEventListener('click', () => {
-        triggerHaptic();
         const currentText = state.text;
         state = { ...DEFAULT_STATE, text: currentText || DEFAULT_STATE.text };
         stageFlip180 = false;
@@ -2004,7 +1930,6 @@
       directionControl.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
-        triggerHaptic();
         const dir = btn.dataset.dir;
         state.direction = dir;
         if (dir !== 'static' && state.speed <= 0) {
@@ -2018,7 +1943,6 @@
       styleControl.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
-        triggerHaptic();
         state.style = btn.dataset.style;
         syncUI();
         saveState();
@@ -2027,7 +1951,6 @@
       densityControl.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
-        triggerHaptic();
         state.density = btn.dataset.density;
         syncUI();
         saveState();
@@ -2036,7 +1959,6 @@
       fontControl.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
-        triggerHaptic();
         state.font = btn.dataset.font;
         syncUI();
         saveState();
@@ -2045,22 +1967,19 @@
       blinkControl.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
-        triggerHaptic();
         state.blink = btn.dataset.blink;
         syncUI();
         saveState();
       });
 
-      autoLandscapeToggle.addEventListener('click', () => {
-        triggerHaptic();
-        state.autoLandscape = !state.autoLandscape;
+      autoLandscapeToggle.addEventListener('change', () => {
+        state.autoLandscape = autoLandscapeToggle.checked;
         syncUI();
         saveState();
       });
 
-      mirrorToggle.addEventListener('click', () => {
-        triggerHaptic();
-        state.mirror = !state.mirror;
+      mirrorToggle.addEventListener('change', () => {
+        state.mirror = mirrorToggle.checked;
         syncUI();
         saveState();
       });
@@ -2078,21 +1997,18 @@
       hudExitBtn.addEventListener('click', closeStage);
 
       hudPauseBtn.addEventListener('click', () => {
-        triggerHaptic();
         isPaused = !isPaused;
         syncUI();
         showHud(2400);
       });
 
       hudFlipBtn.addEventListener('click', () => {
-        triggerHaptic();
         stageFlip180 = !stageFlip180;
         syncUI();
         showHud(2400);
       });
 
       hudMirrorBtn.addEventListener('click', () => {
-        triggerHaptic();
         state.mirror = !state.mirror;
         syncUI();
         saveState();
@@ -2100,7 +2016,6 @@
       });
 
       hudSlowerBtn.addEventListener('click', () => {
-        triggerHaptic();
         state.speed = Math.max(0, +(state.speed - 1).toFixed(1));
         if (state.speed === 0) state.direction = 'static';
         syncUI();
@@ -2109,7 +2024,6 @@
       });
 
       hudFasterBtn.addEventListener('click', () => {
-        triggerHaptic();
         if (state.direction === 'static') state.direction = 'left';
         state.speed = Math.min(10, +(state.speed + 1).toFixed(1));
         syncUI();

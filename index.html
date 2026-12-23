@@ -15,22 +15,28 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <style>
+    @view-transition {
+      navigation: auto;
+    }
+
     :root {
       color-scheme: dark;
       --bg: #07080B;
-      --glass-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.025) 48%, rgba(255, 255, 255, 0.06) 100%), rgba(22, 24, 32, 0.54);
-      --glass-hover: linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0.08) 100%), rgba(26, 29, 39, 0.64);
-      --glass-well: rgba(6, 7, 10, 0.52);
-      --glass-border: rgba(255, 255, 255, 0.145);
-      --glass-border-strong: rgba(255, 255, 255, 0.23);
-      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 1px 0 0 rgba(255, 255, 255, 0.07);
-      --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.48);
+      /* Content layer — clean iOS Grouped Inset surfaces */
+      --surface: #14161D;
+      --surface-hover: #1B1E28;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --content-rim: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      /* Floating chrome — Apple Liquid Glass */
+      --glass-surface: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(255, 255, 255, 0.07) 100%), rgba(24, 27, 36, 0.6);
+      --glass-border: rgba(255, 255, 255, 0.19);
+      --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
       --text: #F6F7FA;
       --text-muted: rgba(235, 238, 248, 0.68);
       --text-dim: rgba(235, 238, 248, 0.42);
       --accent: #FF5514;
-      --radius-lg: 24px;
-      --radius-md: 17px;
+      --radius-lg: 22px;
       --radius-pill: 999px;
       --spring: cubic-bezier(0.22, 1, 0.36, 1);
       --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -45,7 +51,7 @@
       margin: 0;
       padding: 0;
       min-height: 100dvh;
-      background: var(--bg);
+      background-color: var(--bg);
       color: var(--text);
       font-family: var(--font-ui);
       -webkit-font-smoothing: antialiased;
@@ -60,7 +66,6 @@
       overflow-x: hidden;
     }
 
-    /* Ambient light pools refracting through Liquid Glass cards */
     .ambient-backdrop {
       position: fixed;
       inset: 0;
@@ -71,27 +76,15 @@
 
     .ambient-orb {
       position: absolute;
-      border-radius: 50%;
-      filter: blur(82px);
-    }
-
-    .ambient-orb.warm {
       width: 320px;
-      height: 220px;
+      height: 200px;
       top: -70px;
       left: 50%;
       transform: translateX(-50%);
-      background: #FF5514;
-      opacity: 0.2;
-    }
-
-    .ambient-orb.cool {
-      width: 260px;
-      height: 260px;
-      bottom: 12%;
-      right: -95px;
-      background: #2C66FF;
-      opacity: 0.12;
+      border-radius: 50%;
+      background: var(--accent);
+      filter: blur(82px);
+      opacity: 0.17;
     }
 
     .shell {
@@ -152,6 +145,7 @@
       color: var(--text);
     }
 
+    /* Floating Liquid Glass pill badge */
     .count-badge {
       font-size: 12px;
       font-weight: 600;
@@ -159,7 +153,7 @@
       color: var(--text-muted);
       padding: 6px 12px;
       border-radius: var(--radius-pill);
-      background: var(--glass-bg);
+      background: var(--glass-surface);
       backdrop-filter: blur(24px) saturate(185%);
       -webkit-backdrop-filter: blur(24px) saturate(185%);
       border: 1px solid var(--glass-border);
@@ -183,17 +177,15 @@
       position: relative;
       display: flex;
       align-items: center;
-      background: var(--glass-bg);
-      backdrop-filter: blur(26px) saturate(185%);
-      -webkit-backdrop-filter: blur(26px) saturate(185%);
-      border: 1px solid var(--glass-border-strong);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius-pill);
-      box-shadow: var(--glass-rim), 0 8px 24px rgba(0, 0, 0, 0.35);
+      box-shadow: var(--content-rim);
+      transition: border-color 0.18s ease;
     }
 
     .search-box:focus-within {
       border-color: rgba(255, 118, 64, 0.72);
-      box-shadow: var(--glass-rim), 0 0 0 3px rgba(255, 85, 20, 0.2);
     }
 
     .search-icon {
@@ -238,7 +230,7 @@
       flex-shrink: 0;
       appearance: none;
       border: 1px solid var(--glass-border);
-      background: var(--glass-bg);
+      background: var(--glass-surface);
       backdrop-filter: blur(22px) saturate(180%);
       -webkit-backdrop-filter: blur(22px) saturate(180%);
       color: var(--text-muted);
@@ -250,7 +242,7 @@
       font-weight: 600;
       cursor: pointer;
       box-shadow: var(--glass-rim);
-      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.2s var(--spring);
+      transition: transform 0.2s var(--spring), opacity 0.15s ease;
     }
 
     .filter-pill:active {
@@ -263,11 +255,11 @@
       color: #FFFFFF;
     }
 
-    /* Liquid Glass App List */
+    /* Content Layer — Clean Grouped iOS App Cards */
     .apps-list {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
       flex: 1;
     }
 
@@ -277,35 +269,33 @@
       gap: 14px;
       padding: 12px 15px 12px 12px;
       border-radius: var(--radius-lg);
-      background: var(--glass-bg);
-      backdrop-filter: blur(28px) saturate(190%);
-      -webkit-backdrop-filter: blur(28px) saturate(190%);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--glass-rim), var(--glass-shadow);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--content-rim), 0 8px 22px rgba(0, 0, 0, 0.3);
       text-decoration: none;
       color: inherit;
-      transition: transform 0.24s var(--spring), background 0.18s ease, border-color 0.18s ease;
+      transition: transform 0.22s var(--spring), opacity 0.15s ease;
     }
 
     .app-card:hover {
-      background: var(--glass-hover);
-      border-color: var(--glass-border-strong);
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
     }
 
     .app-card:active {
-      transform: scale(0.97);
+      transform: scale(0.975);
+      opacity: 0.92;
     }
 
-    /* Concentric icon radius: 24px card - 12px pad = ~14px inner squircle */
     .app-icon {
-      width: 58px;
-      height: 58px;
-      border-radius: 15px;
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
       object-fit: cover;
       flex-shrink: 0;
       background: #1B1E26;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
     }
 
     .app-meta {
@@ -339,8 +329,7 @@
       color: var(--text-muted);
       padding: 2px 8px;
       border-radius: var(--radius-pill);
-      background: rgba(255, 255, 255, 0.09);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.08);
       flex-shrink: 0;
     }
 
@@ -359,18 +348,16 @@
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.06);
       color: var(--text-muted);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: transform 0.22s var(--spring), background 0.15s ease, color 0.15s ease;
+      transition: transform 0.2s var(--spring);
     }
 
     .app-card:hover .app-chevron {
-      background: rgba(255, 255, 255, 0.14);
       color: #FFFFFF;
       transform: translateX(2px);
     }
@@ -380,12 +367,9 @@
       text-align: center;
       color: var(--text-muted);
       font-size: 14px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(26px) saturate(185%);
-      -webkit-backdrop-filter: blur(26px) saturate(185%);
-      border: 1px solid var(--glass-border);
+      background: var(--surface);
+      border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      box-shadow: var(--glass-rim);
     }
 
     .footer {
@@ -395,12 +379,18 @@
       line-height: 1.5;
       color: var(--text-dim);
     }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
   <div class="ambient-backdrop" aria-hidden="true">
-    <div class="ambient-orb warm"></div>
-    <div class="ambient-orb cool"></div>
+    <div class="ambient-orb"></div>
   </div>
 
   <main class="shell">
@@ -417,7 +407,7 @@
         <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
-        <input type="search" id="searchInput" placeholder="Buscar app..." autocomplete="off" aria-label="Buscar aplicativo">
+        <input type="search" id="searchInput" placeholder="Buscar app..." autocomplete="off" writingsuggestions="false" aria-label="Buscar aplicativo">
       </div>
       <div class="filters hidden" id="filtersRow" role="group" aria-label="Filtrar por categoria"></div>
     </section>
@@ -507,8 +497,8 @@
           img.className = 'app-icon';
           img.src = app.icon || `./${app.slug}/icons/apple-touch-icon.png`;
           img.alt = `Ícone ${app.name}`;
-          img.width = 58;
-          img.height = 58;
+          img.width = 56;
+          img.height = 56;
           img.loading = 'lazy';
 
           const meta = document.createElement('div');

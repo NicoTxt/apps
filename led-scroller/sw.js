@@ -1,4 +1,4 @@
-const CACHE_NAME = 'led-scroller-v3';
+const CACHE_NAME = 'led-scroller-v4';
 const ASSETS = [
   './',
   './index.html',
